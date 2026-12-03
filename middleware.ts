@@ -14,13 +14,13 @@ export async function middleware(request: NextRequest) {
       getAll() {
         return request.cookies.getAll();
       },
-      setAll(cookiesToSet, headers: Record<string, string>) {
+      setAll(cookiesToSet, headers?: Record<string, string>) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request });
         cookiesToSet.forEach(({ name, value, options }) => {
           response.cookies.set(name, value, options);
         });
-        Object.entries(headers).forEach(([name, value]) => {
+        Object.entries(headers ?? {}).forEach(([name, value]) => {
           response.headers.set(name, value);
         });
       },
