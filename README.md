@@ -16,7 +16,7 @@ Mailo currently has a polished, responsive dashboard prototype and the initial p
 - Provider integration and security architecture documentation
 - GitHub Actions workflow for TypeScript validation and production builds
 
-**Important:** Dashboard messages and metrics are fictional sample data. Gmail/Outlook connection, synchronization, AI analysis and real sending/archiving are not implemented yet. The sign-in flow is wired to Supabase Auth, but email delivery and redirect settings must be configured before real sign-in can be completed.
+**Important:** The dashboard starts with fictional sample data. Gmail OAuth and read-only inbox synchronization are implemented in code, but they remain inactive until Google OAuth credentials and server secrets are configured on the deployment. Outlook, AI analysis, sending and mailbox actions are not implemented yet.
 
 ## Stack
 
@@ -31,7 +31,7 @@ Mailo currently has a polished, responsive dashboard prototype and the initial p
 Mailo's Supabase project is provisioned in the `yazonis second supabase account` workspace in the EU North (Stockholm) region. The initial schema is applied and tracked in `supabase/migrations/`.
 
 - Authenticated user data is protected with Row Level Security.
-- Provider credentials live in the non-exposed `private` schema and are intended to be application-encrypted before storage.
+- Provider credentials live in the non-exposed `private` schema and are encrypted with AES-256-GCM before storage. Server-only RPCs are executable only by `service_role`.
 - The browser uses only the Supabase publishable key. Never put a Supabase secret/service-role key in `NEXT_PUBLIC_*` variables or client code.
 - AI processing and email-body storage preferences default to off.
 - Sign-in uses Supabase email magic links at `/login`; configure the project's Auth email provider and allowed redirect URLs for each deployment origin.
@@ -56,6 +56,12 @@ npm run dev
 ```
 
 Open http://localhost:3000.
+
+## Gmail OAuth setup
+
+Configure these server-side environment variables in the deployment: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `MAILO_TOKEN_ENCRYPTION_KEY`, and `SUPABASE_SECRET_KEY`. Generate the encryption key with `openssl rand -base64 32`; never commit real secrets or paste them into chat. In Google Cloud, create an OAuth Web application, enable the Gmail API, and add `https://YOUR_DEPLOYMENT_HOST/api/integrations/gmail/callback` as an authorized redirect URI. Add the deployment origin to Supabase Auth redirect URLs as well. Google may require OAuth consent-screen configuration and app verification for Gmail scopes.
+
+The current Gmail integration requests `gmail.readonly`, reads inbox metadata and snippets for the latest 50 messages from the last 30 days, and stores no full message bodies. It does not send, archive, trash, or modify mail. The first sync is triggered after OAuth returns to the dashboard; subsequent syncs are user-triggered.
 
 ## Provider strategy
 
