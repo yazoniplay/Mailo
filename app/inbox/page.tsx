@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   Archive, Check, ChevronDown, ChevronRight, ClipboardCheck, Command, Copy, Inbox,
   Mail, Menu, Plus, RefreshCw, Search, Send, Settings2, ShieldCheck, Star, Clock3,
@@ -119,7 +119,10 @@ export default function InboxPage() {
     try {
       if (runSync) {
         const syncResponse = await fetch("/api/integrations/gmail/sync", { method: "POST" });
-        if (!syncResponse.ok) throw new Error("Gmail sync failed. Try again in a moment.");
+        if (!syncResponse.ok) {
+          const syncError = await syncResponse.json().catch(() => ({})) as { error?: string };
+          throw new Error(syncError.error ?? "Gmail sync failed. Try again in a moment.");
+        }
       }
       const response = await fetch("/api/integrations/gmail/messages", { cache: "no-store" });
       if (response.status === 401) throw new Error("Your Mailo session has expired. Sign in again.");
@@ -209,7 +212,7 @@ export default function InboxPage() {
     catch { notify("Clipboard access is unavailable in this browser."); }
   }
 
-  async function sendMessage(event: React.FormEvent<HTMLFormElement>) {
+  async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!accountId || !canWrite) { notify("Reconnect Gmail with full permissions before sending."); return; }
     setSending(true);
@@ -310,7 +313,7 @@ export default function InboxPage() {
             <div className="empty-feed-state"><Mail size={25} /><strong>Connect your Gmail account</strong><span>Your inbox will appear here after you connect Google.</span><a href="/api/integrations/gmail/connect">Connect Gmail</a></div>
           ) : (
             <>
-              <div className="inbox-status-line"><span><i />{loading ? "Loading messages" : unreadCount + " unread"}</span><span>{lastSyncedAt ? "Synced " + formatDate(lastSyncedAt) : "Gmail preview sync"}</span></div>
+              <div className="inbox-status-line"><span><i />{loading ? "Loading messages" : unreadCount + " unread"}</span><span>{lastSyncedAt ? "Synced " + formatDate(lastSyncedAt) + " · auto-sync every 30 min" : "Auto-sync every 30 minutes"}</span></div>
               <div className="feed-toolbar">
                 <label className="select-all"><input type="checkbox" checked={visibleMessages.length > 0 && visibleMessages.every((message) => selectedRows.includes(message.id))} onChange={(event) => setSelectedRows(event.target.checked ? visibleMessages.map((message) => message.id) : [])} /><span>{selectedRows.length ? selectedRows.length + " selected" : "Select all"}</span></label>
                 <div className="toolbar-right"><span className="sort-label">Newest first <ChevronDown size={13} /></span><button onClick={() => void copySelected()} disabled={!selectedRows.length} title="Copy selected summaries" aria-label="Copy selected summaries"><Copy size={16} /></button><button onClick={() => addTasks(selectedRows)} disabled={!selectedRows.length} title="Add selected to action queue" aria-label="Add selected to action queue"><Plus size={16} /></button><button onClick={() => void performAction("archive", selectedRows)} disabled={!selectedRows.length || !canWrite} title="Archive selected" aria-label="Archive selected"><Archive size={16} /></button><button onClick={() => void performAction("mark-read", selectedRows)} disabled={!selectedRows.length || !canWrite} title="Mark selected as read" aria-label="Mark selected as read"><MailOpen size={16} /></button><button onClick={() => void performAction("trash", selectedRows)} disabled={!selectedRows.length || !canWrite} title="Move selected to trash" aria-label="Move selected to trash"><Trash2 size={16} /></button><button onClick={() => setSelectedRows([])} disabled={!selectedRows.length} title="Clear selection" aria-label="Clear selection"><X size={16} /></button></div>
