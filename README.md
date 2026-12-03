@@ -2,20 +2,19 @@
 
 **Your inbox, intelligently managed.**
 
-Mailo is an AI-assisted email workspace focused on reducing inbox workload through prioritization, clear summaries, action extraction and carefully controlled automation.
+Mailo is a multi-provider, AI-assisted email workspace focused on reducing inbox workload through prioritization, clear summaries, action extraction and carefully controlled automation.
 
 ## Current status
 
-The repository currently contains the first Next.js application scaffold and an interactive dashboard prototype.
+The repository contains the first Next.js dashboard prototype and the initial provider-neutral email architecture.
 
-- Responsive inbox workspace
-- Search across sample messages
-- Category filters
-- Selectable email preview
-- Clearly labeled sample data
-- Initial visual design system
+- Responsive inbox workspace with sample data
+- Search, category filters and selectable email preview
+- Provider-neutral email contracts
+- Initial provider catalogue for Gmail, Outlook, Yahoo, iCloud, Proton Mail, Fastmail and generic IMAP
+- Provider integration and security architecture documentation
 
-**Important:** The current dashboard uses fictional sample messages. Gmail is not connected yet, and no email is being read, sent, archived or deleted.
+**Important:** The dashboard still uses fictional sample messages. No email provider is connected yet, and no real messages are being read, sent, archived or deleted.
 
 ## Stack
 
@@ -32,26 +31,32 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open http://localhost:3000.
+
+## Provider strategy
+
+Mailo uses provider-specific server adapters behind a shared normalized email model. Gmail and Microsoft Graph are API/OAuth integrations; other providers may use approved OAuth plus IMAP/SMTP. Proton Mail requires special handling because Proton Bridge exposes local IMAP/SMTP rather than a standard hosted OAuth API.
+
+See docs/EMAIL_PROVIDER_ARCHITECTURE.md for the provider matrix, constraints, security requirements and implementation order.
 
 ## Planned implementation
 
-1. Establish authentication and secure account ownership.
-2. Add Gmail OAuth with the narrowest practical scopes.
-3. Synchronize messages through a server-side integration.
-4. Add explainable classification, priority ranking and thread summaries.
-5. Extract tasks and reply-needed signals.
-6. Introduce user-approved actions before any automation.
+1. Secure account ownership and encrypted provider-token storage.
+2. Gmail adapter and synchronization tests.
+3. Microsoft Graph adapter and synchronization tests.
+4. Sync cursors, deduplication, retry/backoff and webhook support where available.
+5. Yahoo, iCloud, Fastmail and capability-detected IMAP/SMTP providers.
+6. A separate local-companion design for Proton Bridge.
+7. AI classification, priority ranking, summaries and action extraction.
 
 ## Security principles
 
 - Never expose OAuth client secrets or provider tokens in browser code.
-- Keep provider tokens server-side and encrypted at rest.
-- Request only the permissions required for each feature.
-- Do not send messages or permanently delete email automatically.
-- Make every automated action reviewable and reversible where possible.
+- Use least-privilege OAuth scopes and request write permissions only when needed.
+- Never collect a user's primary email password.
+- Treat email content as untrusted input.
+- Require user approval for consequential actions; no automatic sending or permanent deletion by default.
+- Support disconnect, token revocation where available, and deletion of Mailo's stored copies.
 - Do not use real inbox data in development fixtures.
-
-## Project
 
 Repository: https://github.com/yazoniplay/Mailo
