@@ -16,7 +16,7 @@ Mailo currently has a polished, responsive dashboard prototype and the initial p
 - Provider integration and security architecture documentation
 - GitHub Actions workflow for TypeScript validation and production builds
 
-**Important:** Dashboard messages and metrics are fictional sample data. Provider connection, authentication, synchronization, AI analysis and real sending/archiving are not implemented yet. The preview dialogs explicitly communicate this and do not request credentials.
+**Important:** Dashboard messages and metrics are fictional sample data. Gmail/Outlook connection, synchronization, AI analysis and real sending/archiving are not implemented yet. The sign-in flow is wired to Supabase Auth, but email delivery and redirect settings must be configured before real sign-in can be completed.
 
 ## Stack
 
@@ -25,6 +25,18 @@ Mailo currently has a polished, responsive dashboard prototype and the initial p
 - TypeScript
 - Tailwind CSS
 - Lucide icons
+
+## Supabase setup
+
+Mailo's Supabase project is provisioned in the `yazonis second supabase account` workspace in the EU North (Stockholm) region. The initial schema is applied and tracked in `supabase/migrations/`.
+
+- Authenticated user data is protected with Row Level Security.
+- Provider credentials live in the non-exposed `private` schema and are intended to be application-encrypted before storage.
+- The browser uses only the Supabase publishable key. Never put a Supabase secret/service-role key in `NEXT_PUBLIC_*` variables or client code.
+- AI processing and email-body storage preferences default to off.
+- Sign-in uses Supabase email magic links at `/login`; configure the project's Auth email provider and allowed redirect URLs for each deployment origin.
+
+Copy `.env.example` to `.env.local` for local development. The example contains only the project URL and publishable key; those are public client configuration, not server secrets.
 
 ## Quality checks
 
