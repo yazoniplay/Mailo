@@ -110,7 +110,7 @@ export default function Home() {
             const email = item.from_address?.address || "";
             return {
               id: "gmail:" + item.provider_message_id, sender,
-              initials: sender.split(/\\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase(),
+              initials: sender.split(/\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase(),
               email, subject: item.subject || "(no subject)", preview: item.snippet || "", body: item.snippet || "Open this message in Gmail to read its full content.",
               time: new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.received_at)),
               category: item.is_starred ? "Important" as const : "Updates" as const,
