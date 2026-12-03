@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Archive, ArrowDown, ArrowUpRight, Bell, Check, ChevronDown, ChevronRight,
   CircleHelp, Clock3, Command, Inbox, Mail, Menu, MoreHorizontal, Plus,
@@ -10,7 +10,7 @@ import {
 
 type Filter = "All mail" | "Important" | "Needs reply" | "Updates";
 type Message = {
-  id: number;
+  id: number | string;
   sender: string;
   initials: string;
   email: string;
@@ -83,12 +83,49 @@ export default function Home() {
   const [messages, setMessages] = useState(initialMessages);
   const [activeFilter, setActiveFilter] = useState<Filter>("All mail");
   const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState(1);
+  const [selectedId, setSelectedId] = useState<number | string>(1);
+  const [liveAccount, setLiveAccount] = useState("");
+  const [syncing, setSyncing] = useState(false);
   const [composeOpen, setComposeOpen] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [notice, setNotice] = useState("");
 
+  useEffect(() => {
+    let active = true;
+    async function loadMailbox() {
+      const connectedNow = new URLSearchParams(window.location.search).get("gmail") === "connected";
+      try {
+        if (connectedNow) { setSyncing(true); await fetch("/api/integrations/gmail/sync", { method: "POST" }); }
+        const response = await fetch("/api/integrations/gmail/messages", { cache: "no-store" });
+        if (!response.ok) return;
+        const data = await response.json() as { connected?: boolean; account?: string; messages?: Array<{ provider_message_id: string; from_address: { name?: string; address?: string }; subject: string; snippet: string; received_at: string; is_read: boolean; is_starred: boolean }> };
+        if (!active) return;
+        if (data.connected) {
+          const live = (data.messages ?? []).map((item, index) => {
+            const sender = item.from_address?.name || item.from_address?.address || "Unknown sender";
+            const email = item.from_address?.address || "";
+            return {
+              id: "gmail:" + item.provider_message_id, sender,
+              initials: sender.split(/\\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase(),
+              email, subject: item.subject || "(no subject)", preview: item.snippet || "", body: item.snippet || "Open this message in Gmail to read its full content.",
+              time: new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.received_at)),
+              category: item.is_starred ? "Important" as const : "Updates" as const,
+              unread: !item.is_read, starred: item.is_starred, completed: false,
+              color: ["sage", "lavender", "sand", "blue", "rose"][index % 5], account: "Gmail",
+            };
+          });
+          setMessages(live);
+          if (live[0]) setSelectedId(live[0].id);
+          setLiveAccount(data.account ?? "Gmail connected");
+        }
+        if (connectedNow) window.history.replaceState({}, "", window.location.pathname);
+      } catch { if (active) showNotice("Could not refresh the connected Gmail inbox."); }
+      finally { if (active) setSyncing(false); }
+    }
+    void loadMailbox();
+    return () => { active = false; };
+  }, []);
   const visibleMessages = useMemo(() => messages.filter((message) => {
     if (message.completed) return false;
     const matchesFilter = activeFilter === "All mail" || message.category === activeFilter;
@@ -188,7 +225,7 @@ export default function Home() {
                 <h1>A clearer inbox.<br /><em>A calmer mind.</em></h1>
                 <p className="welcome-copy">Good afternoon. Here's what needs your attention today.</p>
               </div>
-              <div className="date-pill"><Clock3 size={14} /> Thursday, 3 December <ChevronDown size={13} /></div>
+              <div className="date-pill"><Clock3 size={14} /> {dateLabel} <ChevronDown size={13} /></div>
             </section>
 
             <section className="stats-grid" aria-label="Inbox overview">
@@ -245,7 +282,7 @@ export default function Home() {
                   ))}
                   {visibleMessages.length === 0 && <div className="empty-state"><Search size={22} /><strong>No messages found</strong><span>Try another search or filter.</span></div>}
                 </div>
-                <div className="list-footer"><span>Showing {visibleMessages.length} sample conversations</span><button onClick={() => showNotice("Connect an email account to load your full inbox.")}>View all mail <ArrowUpRight size={13} /></button></div>
+                <div className="list-footer"><span>Showing {visibleMessages.length} {liveAccount ? "Gmail messages" : "sample conversations"}</span><button onClick={() => showNotice("Connect an email account to load your full inbox.")}>View all mail <ArrowUpRight size={13} /></button></div>
               </div>
 
               <aside className="right-column">
@@ -276,9 +313,9 @@ export default function Home() {
                 </section>
 
                 <section className="accounts-card">
-                  <div className="card-heading"><div><span className="section-kicker">CONNECTED ACCOUNTS</span><h3>Your inboxes</h3></div><span className="account-count">0 connected</span></div>
-                  <div className="account-empty"><span className="account-empty-icon"><Mail size={17} /></span><span><strong>Your email, together.</strong><small>Connect an account to bring everything into Mailo.</small></span></div>
-                  <button className="connect-button" onClick={() => setConnectOpen(true)}><Plus size={15} /> Connect an account</button>
+                  <div className="card-heading"><div><span className="section-kicker">CONNECTED ACCOUNTS</span><h3>Your inboxes</h3></div><span className="account-count">{liveAccount ? "1 connected" : "0 connected"}</span></div>
+                  <div className="account-empty"><span className="account-empty-icon"><Mail size={17} /></span><span><strong>{liveAccount || "Your email, together."}</strong><small>{liveAccount ? "Gmail is connected to this workspace." : "Connect an account to bring everything into Mailo."}</small></span></div>
+                  {liveAccount ? <button className="connect-button" disabled={syncing} onClick={async () => { setSyncing(true); await fetch("/api/integrations/gmail/sync", { method: "POST" }); window.location.reload(); }}>{syncing ? "Syncing…" : "Sync Gmail inbox"}</button> : <button className="connect-button" onClick={() => setConnectOpen(true)}><Plus size={15} /> Connect an account</button>}
                   <div className="provider-list"><span>Gmail</span><span>Outlook</span><span>Yahoo</span><span>More</span></div>
                 </section>
               </aside>
@@ -308,7 +345,7 @@ export default function Home() {
               <>
                 <span className="modal-icon"><Mail size={18} /></span><div className="section-kicker">BRING IT ALL TOGETHER</div><h2 id="modal-title">Connect your inbox.</h2>
                 <p>Provider sign-in is the next integration milestone. This preview does not request credentials or access any real mailbox.</p>
-                <div className="provider-options"><div><span className="provider-g">G</span><span><strong>Google / Gmail</strong><small>OAuth integration planned</small></span><ChevronRight size={16} /></div><div><span className="provider-o">O</span><span><strong>Microsoft Outlook</strong><small>Microsoft Graph planned</small></span><ChevronRight size={16} /></div><div><span className="provider-y">Y</span><span><strong>Yahoo and other providers</strong><small>Provider-specific support planned</small></span><ChevronRight size={16} /></div></div>
+                <div className="provider-options"><a className="provider-option" href="/api/integrations/gmail/connect"><span className="provider-g">G</span><span><strong>Google / Gmail</strong><small>Connect securely with Google OAuth</small></span><ArrowUpRight size={16} /></a><div><span className="provider-o">O</span><span><strong>Microsoft Outlook</strong><small>Microsoft Graph — coming next</small></span><ChevronRight size={16} /></div><div><span className="provider-y">Y</span><span><strong>Yahoo and other providers</strong><small>Provider-specific support planned</small></span><ChevronRight size={16} /></div></div>
                 <button className="modal-secondary" onClick={() => setConnectOpen(false)}>Got it</button>
               </>
             )}
