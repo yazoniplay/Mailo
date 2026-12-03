@@ -829,3 +829,58 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .account-privacy-note{display:flex;align-items:center;gap:8px;color:#89959c;font-size:11px;margin-top:19px}
 .rail-avatar{display:grid;place-items:center;text-decoration:none}
 @media(max-width:600px){.account-topbar{height:64px;padding:0 18px}.account-content{padding-top:38px}.account-panel{padding:19px}.account-form-footer,.account-security-panel{align-items:flex-start;flex-direction:column}.account-save,.account-signout{justify-content:center}.provider-status{margin-left:50px}}
+
+
+/* Motion system: restrained, consistent feedback without delaying interaction. */
+@keyframes mailo-rise-in {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes mailo-soft-in {
+  from { opacity: 0; transform: scale(.985); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes mailo-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(39, 151, 126, 0); }
+  50% { box-shadow: 0 0 0 5px rgba(39, 151, 126, .08); }
+}
+.account-content { animation: mailo-rise-in .55s cubic-bezier(.2,.75,.25,1) both; }
+.account-heading { animation: mailo-rise-in .5s .04s cubic-bezier(.2,.75,.25,1) both; }
+.account-panel { animation: mailo-rise-in .55s cubic-bezier(.2,.75,.25,1) both; transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; }
+.account-panel:nth-of-type(2) { animation-delay: .08s; }
+.account-panel:nth-of-type(3) { animation-delay: .15s; }
+.account-panel:nth-of-type(4) { animation-delay: .22s; }
+.account-panel:hover { transform: translateY(-2px); border-color: #d7e5e4; box-shadow: 0 14px 34px rgba(20,40,55,.07); }
+.account-save, .account-signout { transition: transform .16s ease, box-shadow .16s ease, background .16s ease; }
+.account-save:hover:not(:disabled) { transform: translateY(-1px); background: #20546a; box-shadow: 0 7px 18px rgba(23,56,74,.18); }
+.account-signout:hover { transform: translateY(-1px); background: #fff7f7; border-color: #e7caca; }
+.account-save:active, .account-signout:active { transform: translateY(0) scale(.98); }
+.rail-compose { display: grid; place-items: center; text-decoration: none; cursor: pointer; transition: transform .18s ease, background .18s ease, box-shadow .18s ease; }
+.rail-compose:hover { transform: translateY(-2px); background: #1b786d; box-shadow: 0 6px 18px rgba(21,94,86,.28); }
+.rail-link { transition: color .16s ease, background .16s ease, transform .16s ease; }
+.rail-link:hover { transform: translateX(2px); }
+.feed-icon-button { display: grid; place-items: center; text-decoration: none; transition: color .16s ease, background .16s ease, transform .16s ease; }
+.feed-icon-button:hover { transform: translateY(-1px); }
+.feed-message { animation: mailo-rise-in .32s ease both; }
+.feed-message:nth-child(2) { animation-delay: .025s; }
+.feed-message:nth-child(3) { animation-delay: .05s; }
+.feed-message:nth-child(4) { animation-delay: .075s; }
+.feed-message-main { transition: transform .16s ease; }
+.feed-message-main:hover { transform: translateX(2px); }
+.mailo-toast { animation: mailo-rise-in .22s ease both; }
+.context-footer button, .sync-button, .toolbar-right button { transition: transform .16s ease, background .16s ease, border-color .16s ease; }
+.context-footer button:hover:not(:disabled), .sync-button:hover:not(:disabled), .toolbar-right button:hover:not(:disabled) { transform: translateY(-1px); }
+.site-header, .hero-copy, .hero-visual, .proof-strip, .section-intro, .feature-row, .workflow-heading, .workflow-steps, .privacy-section, .final-cta { animation: mailo-rise-in .65s cubic-bezier(.2,.75,.25,1) both; }
+.hero-visual { animation-delay: .1s; }
+.feature-row { transition: transform .2s ease, border-color .2s ease; }
+.feature-row:hover { transform: translateX(4px); border-color: rgba(32,191,192,.35); }
+@media (prefers-reduced-motion: reduce) {
+  .account-content, .account-heading, .account-panel, .feed-message, .mailo-toast,
+  .site-header, .hero-copy, .hero-visual, .proof-strip, .section-intro, .feature-row,
+  .workflow-heading, .workflow-steps, .privacy-section, .final-cta {
+    animation: none !important;
+  }
+  .account-panel, .account-save, .account-signout, .rail-compose, .rail-link,
+  .feed-icon-button, .feed-message-main, .context-footer button, .sync-button,
+  .toolbar-right button, .feature-row { transition: none !important; }
+}
