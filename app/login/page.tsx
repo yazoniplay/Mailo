@@ -1,4 +1,5 @@
 import LoginForm from "./login-form";
+import "./auth.css";
 
 export const metadata = {
   title: "Sign in — Mailo",
