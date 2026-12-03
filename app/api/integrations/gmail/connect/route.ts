@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { createOAuthProof, getGoogleCallbackUrl, getGoogleOAuthConfig, GMAIL_MODIFY_SCOPE } from "@/lib/email/google-oauth";
+import { createOAuthProof, getGoogleCallbackUrl, getGoogleOAuthConfig, GMAIL_READONLY_SCOPE } from "@/lib/email/google-oauth";
 
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
