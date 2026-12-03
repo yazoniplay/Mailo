@@ -6,15 +6,17 @@ Mailo is a multi-provider, AI-assisted email workspace focused on reducing inbox
 
 ## Current status
 
-The repository contains the first Next.js dashboard prototype and the initial provider-neutral email architecture.
+Mailo currently has a polished, responsive dashboard prototype and the initial provider-neutral email architecture.
 
-- Responsive inbox workspace with sample data
-- Search, category filters and selectable email preview
-- Provider-neutral email contracts
-- Initial provider catalogue for Gmail, Outlook, Yahoo, iCloud, Proton Mail, Fastmail and generic IMAP
+- Dashboard overview with unread, priority and reply metrics
+- Responsive inbox navigation, search and category filters
+- Selectable message preview, star toggles and local focus actions
+- Compose and provider-connection preview dialogs
+- Provider-neutral email contracts and a provider catalogue for Gmail, Outlook, Yahoo, iCloud, Proton Mail, Fastmail and generic IMAP
 - Provider integration and security architecture documentation
+- GitHub Actions workflow for TypeScript validation and production builds
 
-**Important:** The dashboard still uses fictional sample messages. No email provider is connected yet, and no real messages are being read, sent, archived or deleted.
+**Important:** Dashboard messages and metrics are fictional sample data. Provider connection, authentication, synchronization, AI analysis and real sending/archiving are not implemented yet. The preview dialogs explicitly communicate this and do not request credentials.
 
 ## Stack
 
@@ -23,6 +25,16 @@ The repository contains the first Next.js dashboard prototype and the initial pr
 - TypeScript
 - Tailwind CSS
 - Lucide icons
+
+## Quality checks
+
+GitHub Actions runs the TypeScript check and production build on pushes to `main`, pull requests and manual workflow dispatches.
+
+```bash
+npm install
+npm run typecheck
+npm run build
+```
 
 ## Run locally
 
