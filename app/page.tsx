@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 import {
   ArrowRight, ArrowUpRight, Check, ChevronDown, Command, Inbox,
   LockKeyhole, Mail, Menu, MessageSquareText, Sparkles, X, Zap
@@ -21,6 +22,15 @@ const features = [
 
 export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [authenticated, setAuthenticated] = useState(false);
+  useEffect(() => {
+    const supabase = createClient();
+    void supabase.auth.getUser().then(({ data }) => setAuthenticated(Boolean(data.user)));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => setAuthenticated(Boolean(session?.user)));
+    return () => subscription.unsubscribe();
+  }, []);
+  const authHref = authenticated ? "/account" : "/login";
+  const authLabel = authenticated ? "My account" : "Get early access";
   return (
     <main className="site-shell">
       <div className="site-topline"><span><span className="live-dot" /> EARLY ACCESS PREVIEW</span><span>Built for a quieter relationship with email <ArrowUpRight size={13} /></span></div>
@@ -32,8 +42,8 @@ export default function Home() {
           <a href="#how-it-works" onClick={() => setMenuOpen(false)}>How it works</a>
           <a href="/inbox" onClick={() => setMenuOpen(false)}>Inbox preview</a>
           <a href="#privacy" onClick={() => setMenuOpen(false)}>Privacy</a>
-          <a className="site-nav-login" href="/login">Sign in</a>
-          <a className="site-nav-cta" href="/login">Get early access <ArrowUpRight size={15} /></a>
+          <a className="site-nav-login" href={authHref}>{authenticated ? "My account" : "Sign in"}</a>
+          <a className="site-nav-cta" href={authHref}>{authLabel} <ArrowUpRight size={15} /></a>
         </nav>
       </header>
 
@@ -43,7 +53,7 @@ export default function Home() {
           <h1>Your inbox is full.<br /><span>Your attention isn't.</span></h1>
           <p className="hero-description">Mailo is a calmer workspace for email — designed to help you see what matters, keep track of what needs a reply, and spend less time sorting through noise.</p>
           <div className="hero-actions">
-            <a className="button-primary" href="/login">Get early access <ArrowRight size={17} /></a>
+            <a className="button-primary" href={authHref}>{authLabel} <ArrowRight size={17} /></a>
             <a className="button-text" href="/inbox">Open inbox preview <ArrowUpRight size={15} /></a>
           </div>
           <div className="hero-assurance"><span><LockKeyhole size={14} /> Read-only Gmail preview</span><i /> <span>No fake customer claims. Just the product.</span></div>
@@ -118,7 +128,7 @@ export default function Home() {
       <section className="privacy-section" id="privacy">
         <div className="privacy-mark"><LockKeyhole size={22} /></div>
         <div><div className="section-kicker">CONTROL IS NOT OPTIONAL</div><h2>Your email is personal.<br /><em>Your control should be absolute.</em></h2><p>The current Gmail integration is read-only. Mailo does not send, archive or delete messages. Provider tokens are encrypted before storage, and account data is protected with user-level access controls.</p></div>
-        <a href="/login" className="privacy-link-cta">Explore early access <ArrowUpRight size={16} /></a>
+        <a href={authHref} className="privacy-link-cta">{authenticated ? "Manage account" : "Explore early access"} <ArrowUpRight size={16} /></a>
       </section>
 
       <section className="final-cta">
@@ -126,14 +136,14 @@ export default function Home() {
         <div className="section-kicker"><span /> A BETTER INBOX STARTS HERE</div>
         <h2>Make room for<br /><em>what matters.</em></h2>
         <p>Take a first look at Mailo and help shape what it becomes.</p>
-        <a className="button-light" href="/login">Get early access <ArrowRight size={17} /></a>
+        <a className="button-light" href={authHref}>{authLabel} <ArrowRight size={17} /></a>
         <small>No payment details. No commitment.</small>
       </section>
 
       <footer className="site-footer">
         <a className="site-brand" href="/"><span className="site-brand-mark"><Mail size={17} /></span><span>mailo<span>.</span></span></a>
         <span>Thoughtful email software, still taking shape.</span>
-        <div><a href="/login">Sign in</a><a href="#privacy">Privacy</a><span>© 2026 Mailo</span></div>
+        <div><a href={authHref}>{authenticated ? "My account" : "Sign in"}</a><a href="#privacy">Privacy</a><span>© 2026 Mailo</span></div>
       </footer>
     </main>
   );
