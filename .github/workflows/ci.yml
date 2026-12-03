@@ -27,6 +27,8 @@ jobs:
           node-version: 22
       - name: Report source revision
         run: echo "Verifying $GITHUB_SHA"
+      - name: Check repository manifest
+        run: test -f package.json && test -f tsconfig.json
       - name: Install dependencies
         run: npm install
       - name: TypeScript validation
