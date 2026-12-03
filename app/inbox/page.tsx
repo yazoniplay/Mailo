@@ -171,7 +171,7 @@ export default function InboxPage() {
   const visibleMessages = useMemo(() => {
     const term = query.trim().toLowerCase();
     return messages.filter((message) => {
-      const inView = activeView === "inbox" ? !message.labels.includes("SENT") && !message.labels.includes("TRASH") && !message.labels.includes("SPAM")
+      const inView = activeView === "inbox" ? message.labels.includes("INBOX")
         : activeView === "starred" ? message.starred
         : activeView === "sent" ? message.labels.includes("SENT") : false;
       const matches = !term || [message.sender, message.email, message.subject, message.snippet].some((value) => value.toLowerCase().includes(term));
