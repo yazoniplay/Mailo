@@ -12,12 +12,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const stored = window.localStorage.getItem("mailo-theme");
     const initial: Theme = stored === "dark" ? "dark" : "light";
     setThemeState(initial);
-    document.documentElement.dataset.theme = initial;
+    if (initial === "dark") document.documentElement.dataset.theme = "dark";
+    else document.documentElement.removeAttribute("data-theme");
     document.documentElement.style.colorScheme = initial;
   }, []);
   const setTheme = useCallback((next: Theme) => {
     setThemeState(next);
-    document.documentElement.dataset.theme = next;
+    if (next === "dark") document.documentElement.dataset.theme = "dark";
+    else document.documentElement.removeAttribute("data-theme");
     document.documentElement.style.colorScheme = next;
     window.localStorage.setItem("mailo-theme", next);
   }, []);
