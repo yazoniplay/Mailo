@@ -14,8 +14,8 @@ type GoogleTokenResponse = {
 
 function finish(request: NextRequest, status: string) {
   const response = NextResponse.redirect(new URL(`/?gmail=${status}`, request.url));
-  response.cookies.delete("mailo_google_oauth_state");
-  response.cookies.delete("mailo_google_oauth_verifier");
+  response.cookies.set("mailo_google_oauth_state", "", { path: "/api/integrations/gmail/callback", maxAge: 0 });
+  response.cookies.set("mailo_google_oauth_verifier", "", { path: "/api/integrations/gmail/callback", maxAge: 0 });
   return response;
 }
 
