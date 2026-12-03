@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 
-export const GMAIL_MODIFY_SCOPE = "https://www.googleapis.com/auth/gmail.modify";
+export const GMAIL_READONLY_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 
 export function createOAuthProof() {
   const state = randomBytes(32).toString("base64url");
