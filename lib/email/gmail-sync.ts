@@ -33,7 +33,7 @@ export async function syncGmailAccount(admin: AdminClient, userId: string, accou
   }
 
   const accessToken = await getGoogleAccessToken(admin, userId, accountId);
-  const listResponse = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=50&q=in%3Ainbox%20newer_than%3A30d", {
+  const listResponse = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=50&q=newer_than%3A30d", {
     headers: { authorization: `Bearer ${accessToken}` },
     cache: "no-store",
   });
