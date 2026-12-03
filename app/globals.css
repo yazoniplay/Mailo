@@ -708,3 +708,75 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 @media(max-width:850px){.mailo-command{grid-template-columns:68px minmax(0,1fr)}.mailo-context{display:none}.mailo-feed{border-right:0}.feed-scroll{padding:22px 22px 16px}}
 @media(max-width:560px){.mailo-command{display:block;height:100dvh;min-height:0}.mailo-rail{position:fixed;top:0;bottom:0;left:-82px;width:76px;transition:left .16s ease}.mailo-rail.rail-open{left:0}.rail-scrim{position:fixed;inset:0;z-index:4;display:block;border:0;background:#10171366}.mailo-feed{height:100dvh}.feed-header{padding:14px 14px 12px}.feed-heading-line{margin-bottom:12px}.mobile-rail-toggle{display:grid;place-items:center;width:28px;height:28px;margin-right:3px;border:0;border-radius:5px;background:#f1f4f1;color:#536058}.feed-header-actions{gap:4px}.connection-indicator{font-size:9px}.feed-scroll{padding:19px 13px 15px}.feed-title-row h1{font-size:22px}.brief-strip{align-items:flex-start}.brief-strip-note{display:none}.feed-message{grid-template-columns:15px 1fr 12px;gap:7px;min-height:77px}.feed-sender-avatar{width:30px;height:30px;flex-basis:30px}.feed-message-main{gap:8px}.feed-message-subject{max-width:calc(100vw - 130px)}.sort-label{font-size:9px}.toolbar-right{gap:1px}.toolbar-right button{width:25px}.feed-list-footer{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.mailo-command *{animation:none!important;transition:none!important}}
+
+
+/* Dashboard corrective pass: viewport containment, compact chrome, readable context. */
+.mailo-command{
+  position:fixed;inset:0;width:100%;height:100dvh;min-height:0;
+  grid-template-rows:minmax(0,1fr);overflow:hidden;
+}
+.mailo-rail,.mailo-feed,.mailo-context{min-height:0;min-width:0}
+.mailo-feed{height:100%;min-height:0}
+.feed-scroll{min-height:0;overscroll-behavior:contain}
+.context-header{flex:0 0 auto}
+.context-body{flex:1 1 auto;min-height:0;overscroll-behavior:contain}
+.context-footer{position:relative;z-index:1;flex:0 0 auto;grid-template-columns:1fr 1fr;padding:12px 18px max(12px,env(safe-area-inset-bottom));}
+.context-footer button{min-height:40px;white-space:nowrap}
+.context-footer>a{display:flex;grid-column:1/-1;align-items:center;justify-content:center;gap:6px;min-height:34px;border:1px solid #e1e6e1;border-radius:5px;color:#526159;font-size:10px;text-decoration:none}
+.context-footer>a:hover{background:#f0f4f0}
+.context-footer .readonly-footer-note{padding-top:2px}
+.context-label-spaced{margin-top:20px}
+.message-preview-clean{white-space:normal;overflow-wrap:anywhere;line-height:1.65!important}
+.intelligence-card{padding:13px;margin:17px 0 4px;border:1px solid #e0e8e2;border-radius:7px;background:#fff}
+.intelligence-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.intelligence-heading>span{display:flex;align-items:center;gap:6px;color:#376a57;font-size:9px;font-weight:700;letter-spacing:.7px}
+.intelligence-heading small{color:#9aa39d;font-size:8px}
+.intelligence-card>p{margin:11px 0 2px;color:#7a857e;font-size:10px;line-height:1.6}
+.signal-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.signal-list span{padding:5px 7px;border:1px solid #e4ebe5;border-radius:4px;background:#f4f8f4;color:#426b55;font-size:9px}
+.next-step{padding-top:11px;margin-top:12px;border-top:1px solid #edf0ed}
+.next-step strong{color:#303b34;font-size:10px}
+.next-step p{margin:5px 0 0;color:#69756d;font-size:10px;line-height:1.6}
+.inbox-status-line{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 10px;margin:0 0 10px;border-bottom:1px solid #edf0ed;color:#87918a;font-size:9px}
+.inbox-status-line>span:first-child{display:flex;align-items:center;gap:6px;color:#58665d}
+.inbox-status-line i{width:6px;height:6px;border-radius:50%;background:#27977e}
+.feed-title-row{margin-bottom:13px}
+.feed-scroll{padding-top:20px}
+.feed-header{padding-top:15px;padding-bottom:13px}
+.feed-heading-line{margin-bottom:11px}
+.feed-toolbar{padding-bottom:8px}
+.feed-message{min-height:76px;padding-top:9px;padding-bottom:9px}
+.toolbar-right button:not(:disabled){color:#4f6257;background:#f2f5f2}
+.toolbar-right button:not(:disabled):hover{background:#e5eee8;color:#175f52}
+.toolbar-right button:disabled{opacity:.22}
+.mailo-toast{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;margin-bottom:12px;border:1px solid #dce9df;border-radius:6px;background:#f3f8f4;color:#35644a;font-size:10px}
+.mailo-toast button{display:grid;place-items:center;border:0;background:transparent;color:inherit}
+.task-list{display:grid;gap:9px}
+.task-intro{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #e6ebe6;border-radius:6px;color:#77827b;font-size:10px}
+.local-task{display:flex;align-items:center;gap:11px;padding:12px;border:1px solid #e5eae5;border-radius:6px;background:#fff}
+.local-task>button{display:grid;place-items:center;width:25px;height:25px;border:0;border-radius:5px;background:#eef5ef;color:#397254}
+.local-task>div{display:grid;gap:4px;min-width:0;flex:1}
+.local-task strong{overflow:hidden;color:#29342d;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.local-task span{color:#87918a;font-size:9px}
+.local-task.done strong{text-decoration:line-through;color:#89938d}
+.local-task .task-remove{background:transparent;color:#929b95}
+@media(max-height:760px) and (min-width:851px){
+  .context-header{padding-top:17px;padding-bottom:13px}
+  .context-header h2{margin-top:14px;margin-bottom:12px;font-size:16px}
+  .context-meta{padding-top:10px;margin-top:11px}
+  .context-body{padding-top:15px;padding-bottom:12px}
+  .context-label-spaced{margin-top:14px}
+  .context-footer{padding-top:8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  .context-footer button{min-height:35px}
+  .feed-scroll{padding-top:15px}
+  .feed-title-row{margin-bottom:9px}
+  .feed-message{min-height:69px;padding-top:7px;padding-bottom:7px}
+}
+@media(max-width:850px){
+  .mailo-command{position:fixed;inset:0;height:100dvh;min-height:0}
+  .mailo-feed{height:100dvh;min-height:0}
+}
+@media(max-width:560px){
+  .mailo-command{height:100dvh;min-height:0}
+  .mailo-feed{height:100dvh}
+}
