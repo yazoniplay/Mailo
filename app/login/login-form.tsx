@@ -25,8 +25,15 @@ export default function LoginForm() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
+  const nextPath = () => {
+    const requested = new URLSearchParams(window.location.search).get("next");
+    return requested && requested.startsWith("/") && !requested.startsWith("//")
+      ? requested
+      : "/inbox";
+  };
+
   const callbackUrl = () =>
-    `${window.location.origin}/auth/callback?next=%2Finbox`;
+    `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath())}`;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -59,7 +66,7 @@ export default function LoginForm() {
         if (authError) throw authError;
 
         if (data.session) {
-          window.location.assign("/inbox");
+          window.location.assign(nextPath());
           return;
         }
 
