@@ -68,8 +68,8 @@ export default function Home() {
                 <div className="window-sidebar-bottom"><LockKeyhole size={12} /> Private by design</div>
               </aside>
               <div className="window-inbox">
-                <div className="window-heading"><div><small>MONDAY, 3 DECEMBER</small><strong>Your inbox, in focus.</strong></div><div className="window-search"><Command size={10} /> K</div></div>
-                <div className="window-tabs"><b>All mail <span>12</span></b><span>Priority</span><span>Needs reply</span></div>
+                <div className="window-heading"><div><small>EARLY ACCESS · SAMPLE INBOX</small><strong>Your inbox, in focus.</strong></div><div className="window-search"><Command size={10} /> K</div></div>
+                <div className="window-tabs"><b>All mail <span>4</span></b><span>Priority</span><span>Needs reply</span></div>
                 {previewMessages.map((message) => (
                   <div className="window-message" key={message.subject}>
                     <div className={"window-avatar " + message.tone}>{message.initials}</div>
@@ -132,7 +132,7 @@ export default function Home() {
       <footer className="site-footer">
         <a className="site-brand" href="/"><span className="site-brand-mark"><Mail size={17} /></span><span>mailo<span>.</span></span></a>
         <span>Thoughtful email software, still taking shape.</span>
-        <div><a href="/login">Sign in</a><a href="mailto:hello@mailo.app">Contact</a><span>© 2026 Mailo</span></div>
+        <div><a href="/login">Sign in</a><a href="#privacy">Privacy</a><span>© 2026 Mailo</span></div>
       </footer>
     </main>
   );
