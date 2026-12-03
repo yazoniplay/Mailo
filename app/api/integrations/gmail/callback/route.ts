@@ -57,6 +57,8 @@ export async function GET(request: NextRequest) {
     const profile = await profileResponse.json() as { sub?: string; email?: string; name?: string };
     if (!profile.sub || !profile.email) return finish(request, "oauth-error");
 
+    const encryptedAccessToken = encryptProviderToken(tokens.access_token);
+    const encryptedRefreshToken = tokens.refresh_token ? encryptProviderToken(tokens.refresh_token) : null;
     const admin = createAdminClient();
     const { data: account, error: accountError } = await admin
       .from("email_accounts")
@@ -77,8 +79,8 @@ export async function GET(request: NextRequest) {
       p_account_id: account.id,
       p_user_id: user.id,
       p_provider_id: "gmail",
-      p_encrypted_access_token: encryptProviderToken(tokens.access_token),
-      p_encrypted_refresh_token: tokens.refresh_token ? encryptProviderToken(tokens.refresh_token) : null,
+      p_encrypted_access_token: encryptedAccessToken,
+      p_encrypted_refresh_token: encryptedRefreshToken,
       p_access_token_expires_at: new Date(Date.now() + tokens.expires_in * 1000).toISOString(),
       p_encryption_key_version: 1,
     });
