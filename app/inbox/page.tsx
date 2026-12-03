@@ -208,8 +208,8 @@ export default function InboxPage() {
         <div className="rail-spacer" />
         <div className="rail-group rail-bottom">
           <button className="rail-link" onClick={() => notify("Labels are not synced into Mailo yet.")} title="Labels" aria-label="Labels"><Tag size={19} /></button>
-          <button className="rail-link" onClick={() => notify("Account settings are managed in your Mailo profile.")} title="Settings" aria-label="Settings"><Settings2 size={19} /></button>
-          <div className="rail-avatar" title={account || "Mailo account"}>{account ? initialsFor(account) : "M"}</div>
+          <a className="rail-link" href="/account" title="Account settings" aria-label="Account settings"><Settings2 size={19} /></a>
+          <a className="rail-avatar" href="/account" title="Your Mailo account" aria-label="Your Mailo account">M</a>
           <span className="readonly-pill">read-only</span>
         </div>
       </aside>
