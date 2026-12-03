@@ -209,6 +209,52 @@ export default function InboxPage() {
     catch { notify("Clipboard access is unavailable in this browser."); }
   }
 
+  async function sendMessage(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!accountId || !canWrite) { notify("Reconnect Gmail with full permissions before sending."); return; }
+    setSending(true);
+    try {
+      const response = await fetch("/api/integrations/gmail/send", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ accountId, to: composeTo, cc: composeCc, bcc: composeBcc, subject: composeSubject, body: composeBody }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error ?? "Message could not be sent.");
+      notify("Email sent successfully.");
+      setComposeOpen(false);
+      setComposeTo(""); setComposeCc(""); setComposeBcc(""); setComposeSubject(""); setComposeBody("");
+      await loadMessages(true);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Message could not be sent.");
+    } finally { setSending(false); }
+  }
+
+  async function performAction(action: "archive" | "trash" | "mark-read" | "mark-unread" | "star" | "unstar", ids: string[]) {
+    if (!accountId || !canWrite || !ids.length) { notify("Reconnect Gmail with full permissions to manage messages."); return; }
+    try {
+      const response = await fetch("/api/integrations/gmail/actions", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ accountId, messageIds: ids, action }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error ?? "Gmail could not complete this action.");
+      notify(action === "mark-read" ? "Marked as read." : action === "mark-unread" ? "Marked as unread." : action === "unstar" ? "Removed star." : action === "star" ? "Starred." : action === "trash" ? "Moved to trash." : "Archived.");
+      await loadMessages(false);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Gmail action failed.");
+    }
+  }
+
+  function openReply() {
+    if (!selected) return;
+    setComposeTo(selected.email);
+    setComposeSubject(selected.subject.toLowerCase().startsWith("re:") ? selected.subject : "Re: " + selected.subject);
+    setComposeBody("\n\n--- Original message preview ---\n" + selected.snippet);
+    setComposeOpen(true);
+  }
+
   return (
     <main className={sidebarCollapsed ? "mailo-command sidebar-collapsed" : "mailo-command"}>
       <aside className={["mailo-rail", sidebarCollapsed ? "is-collapsed" : "", mobileNavOpen ? "rail-open" : ""].filter(Boolean).join(" ")}>
