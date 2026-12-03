@@ -152,11 +152,11 @@ export default function Home() {
             <span className="privacy-link">How Mailo protects you <ArrowUpRight size={12} /></span>
           </div>
           <button className="side-link" onClick={() => setConnectOpen(true)}><Settings2 size={17} /><span>Settings</span></button>
-          <div className="profile-row">
+          <a className="profile-row" href="/login">
             <div className="profile-avatar">Y</div>
-            <div className="profile-copy"><strong>Your workspace</strong><span>Free preview</span></div>
+            <div className="profile-copy"><strong>Sign in to Mailo</strong><span>Secure email link</span></div>
             <MoreHorizontal size={17} className="profile-more" />
-          </div>
+          </a>
         </div>
       </aside>
 
