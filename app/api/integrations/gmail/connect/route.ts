@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
   authorize.searchParams.set("client_id", config.clientId);
   authorize.searchParams.set("redirect_uri", getGoogleCallbackUrl(request.nextUrl.origin));
   authorize.searchParams.set("response_type", "code");
-  authorize.searchParams.set("scope", `openid email profile ${GMAIL_MODIFY_SCOPE}`);
+  authorize.searchParams.set("scope", `openid email profile ${GMAIL_READONLY_SCOPE}`);
   authorize.searchParams.set("access_type", "offline");
   authorize.searchParams.set("prompt", "consent");
   authorize.searchParams.set("include_granted_scopes", "true");
