@@ -145,6 +145,15 @@ grant select, insert, update, delete on
   public.email_action_log
 to authenticated;
 
+grant all on
+  public.profiles,
+  public.user_preferences,
+  public.email_accounts,
+  public.email_messages,
+  public.email_sync_state,
+  public.email_action_log
+to service_role;
+
 create policy "profiles_select_own" on public.profiles
   for select to authenticated using ((select auth.uid()) = id);
 create policy "profiles_insert_own" on public.profiles
