@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import {
   Archive, ArrowDown, ArrowUpRight, Bell, Check, ChevronDown, ChevronRight,
   CircleHelp, Clock3, Command, Inbox, Mail, Menu, MoreHorizontal, Plus,
-  Search, Send, Settings2, ShieldCheck, Sparkles, Star, Tag, Trash2,
+  Search, Send, Settings2, ShieldCheck, Sparkles, Star, Tag,
   WandSparkles, X
 } from "lucide-react";
 
@@ -101,6 +101,7 @@ export default function Home() {
   const importantCount = messages.filter((message) => message.category === "Important" && !message.completed).length;
   const replyCount = messages.filter((message) => message.category === "Needs reply" && !message.completed).length;
   const unreadCount = messages.filter((message) => message.unread && !message.completed).length;
+  const dateLabel = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
 
   function updateMessage(id: number, patch: Partial<Message>) {
     setMessages((current) => current.map((message) => message.id === id ? { ...message, ...patch } : message));
