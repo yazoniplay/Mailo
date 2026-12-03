@@ -3,7 +3,7 @@
 import { useState } from "react";
 import {
   ArrowLeft, ArrowUpRight, Check, CheckCircle2, ChevronRight, CircleHelp,
-  Fingerprint, Laptop, LoaderCircle, LockKeyhole, Mail, Moon, Palette,
+  Fingerprint, Laptop, LoaderCircle, LockKeyhole, Mail, Moon, Palette, RefreshCw,
   PlugZap, Plus, ShieldCheck, Sun, Trash2, UserRound, X
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -178,6 +178,7 @@ export default function AccountWorkspace({
                   <div className="provider-card-actions">{isGmail && !fullAccess && <a href="/api/integrations/gmail/connect">Reconnect <ArrowUpRight size={13} /></a>}<button onClick={() => void disconnectProvider(provider)} disabled={busyProvider === provider.id}>{busyProvider === provider.id ? <LoaderCircle size={14} className="auth-spinner" /> : <Trash2 size={14} />} Disconnect</button></div>
                 </article>;
               })}</div> : <div className="provider-empty"><Mail size={22} /><strong>No mailboxes connected</strong><p>Connect Gmail to bring your mailbox into Mailo.</p><a href="/api/integrations/gmail/connect">Connect Gmail <ArrowUpRight size={14} /></a></div>}
+              <p className="settings-note"><RefreshCw size={15} /> Connected Gmail mailboxes sync automatically every 30 minutes. Last-sync time is shown on each mailbox.</p>
               <p className="settings-feedback">{providerMessage}</p>
             </section>
             <section className="settings-card settings-summary-card"><div className="settings-summary-icon"><CircleHelp size={19} /></div><div><strong>More providers are not enabled yet</strong><p>Outlook, Yahoo, iCloud and other providers will appear here when their secure authentication flows are implemented. Mailo never asks for your mailbox password.</p></div></section>
