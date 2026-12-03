@@ -248,3 +248,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
   .message-meta time { font-size: 8px; }
   .dashboard-footer { font-size: 7px; }
 }
+
+.provider-options .provider-option { display:flex; align-items:center; gap:12px; width:100%; padding:12px; border:1px solid #e8eee8; border-radius:12px; color:inherit; background:#fff; text-decoration:none; transition:border-color .16s ease,background .16s ease,transform .16s ease; }
+.provider-options .provider-option:hover { border-color:#b9d1bd; background:#f8fbf7; transform:translateY(-1px); }
+.provider-options .provider-option > span:nth-child(2) { flex:1; }
+.provider-options .provider-option > svg { color:#6d9276; }
