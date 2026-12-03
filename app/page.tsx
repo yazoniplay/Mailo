@@ -30,6 +30,7 @@ export default function Home() {
         <nav className={menuOpen ? "site-nav site-nav-open" : "site-nav"}>
           <a href="#product" onClick={() => setMenuOpen(false)}>Product</a>
           <a href="#how-it-works" onClick={() => setMenuOpen(false)}>How it works</a>
+          <a href="/inbox" onClick={() => setMenuOpen(false)}>Inbox preview</a>
           <a href="#privacy" onClick={() => setMenuOpen(false)}>Privacy</a>
           <a className="site-nav-login" href="/login">Sign in</a>
           <a className="site-nav-cta" href="/login">Get early access <ArrowUpRight size={15} /></a>
@@ -43,7 +44,7 @@ export default function Home() {
           <p className="hero-description">Mailo is a calmer workspace for email — designed to help you see what matters, keep track of what needs a reply, and spend less time sorting through noise.</p>
           <div className="hero-actions">
             <a className="button-primary" href="/login">Get early access <ArrowRight size={17} /></a>
-            <a className="button-text" href="#product">Explore the product <span>↓</span></a>
+            <a className="button-text" href="/inbox">Open inbox preview <ArrowUpRight size={15} /></a>
           </div>
           <div className="hero-assurance"><span><LockKeyhole size={14} /> Read-only Gmail preview</span><i /> <span>No fake customer claims. Just the product.</span></div>
         </div>
