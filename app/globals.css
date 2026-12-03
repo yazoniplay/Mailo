@@ -780,3 +780,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
   .mailo-command{height:100dvh;min-height:0}
   .mailo-feed{height:100dvh}
 }
+
+
+/* Triage clarity: normalize preview rhythm and keep metadata clear of the pinned footer. */
+.message-preview-clean{white-space:normal;word-spacing:normal;letter-spacing:normal;line-height:1.6!important;margin-bottom:20px!important}
+.context-body{padding-bottom:30px}
+.context-label-spaced{margin-top:22px;margin-bottom:13px}
+.detail-row{padding:12px 0}
+.detail-row:last-of-type{margin-bottom:8px}
