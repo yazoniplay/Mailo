@@ -155,7 +155,7 @@ export default function Home() {
   return (
     <main className="mailo-shell">
       <aside className={`sidebar ${mobileNavOpen ? "sidebar-open" : ""}`}>
-        <a className="brand" href="#" aria-label="Mailo home">
+        <a className="brand" href="/" aria-label="Mailo home">
           <span className="brand-mark"><Mail size={18} strokeWidth={2.2} /></span>
           <span>mailo<span className="brand-period">.</span></span>
         </a>
