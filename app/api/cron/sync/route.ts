@@ -22,7 +22,7 @@ async function runSync(request: Request) {
   }
 
   const admin = createAdminClient();
-  const staleBefore = new Date(Date.now() - 29 * 60 * 1000).toISOString();
+  const staleBefore = new Date(Date.now() - 20 * 60 * 1000).toISOString();
   const { data: accounts, error } = await admin.from("email_accounts")
     .select("id,user_id")
     .eq("provider_id", "gmail")
