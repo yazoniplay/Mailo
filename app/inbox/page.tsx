@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Archive, Bell, CalendarClock, Check, ChevronDown, ChevronRight, CircleHelp,
-  ClipboardCheck, Command, Inbox, Layers3, Mail, Menu, MoreHorizontal, Plus,
-  RefreshCw, Search, Send, Settings2, ShieldCheck, Star, Tag, Clock3
+  ClipboardCheck, Command, Copy, Inbox, Layers3, Mail, Menu, MoreHorizontal,
+  Plus, RefreshCw, Search, Send, Settings2, ShieldCheck, Star, Tag, Clock3,
+  CircleCheck, CircleAlert, ListTodo, X
 } from "lucide-react";
 
 type View = "inbox" | "starred" | "sent" | "scheduled" | "actions";
@@ -22,6 +23,7 @@ type Message = {
   id: string; sender: string; email: string; initials: string; subject: string;
   snippet: string; receivedAt: string; unread: boolean; starred: boolean; labels: string[];
 };
+type LocalTask = { id: string; title: string; sender: string; sourceId: string; done: boolean };
 
 function senderDetails(from: GmailMessage["from_address"]) {
   if (typeof from === "string") return { name: from, email: "" };
@@ -30,12 +32,51 @@ function senderDetails(from: GmailMessage["from_address"]) {
 function initialsFor(name: string) {
   return name.split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "?";
 }
+function cleanPreview(value: string | null | undefined) {
+  if (!value) return "No preview available for this message.";
+  const entities: Record<string, string> = {
+    "&amp;": "&", "&quot;": '"', "&apos;": "'", "&#39;": "'", "&#x27;": "'",
+    "&lt;": "<", "&gt;": ">", "&nbsp;": " "
+  };
+  return value
+    .replace(/&(amp|quot|apos|lt|gt|nbsp);|&#39;|&#x27;/gi, (entity) => entities[entity.toLowerCase()] ?? entity)
+    .replace(/&#(\d+);/g, (_, code: string) => {
+      const point = Number(code);
+      return point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : "";
+    })
+    .replace(/&#x([\da-f]+);/gi, (_, code: string) => {
+      const point = Number.parseInt(code, 16);
+      return point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : "";
+    })
+    .replace(/<[^>]*>/g, " ")
+    .replace(/[\s\u00a0]+/g, " ")
+    .trim();
+}
 function formatDate(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
   return date.toDateString() === new Date().toDateString()
     ? new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit" }).format(date)
     : new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(date);
+}
+function getSignals(message: Message) {
+  const text = (message.subject + " " + message.snippet).toLowerCase();
+  const signals: string[] = [];
+  if (/urgent|asap|immediately|time.sensitive|priority/.test(text)) signals.push("Possibly urgent");
+  if (/\?|could you|can you|please (send|confirm|review|share|let me know)/.test(text)) signals.push("Response may be needed");
+  if (/meeting|calendar|schedule|appointment|call at/.test(text)) signals.push("Scheduling");
+  if (/invoice|payment|receipt|billing|€|\$|sek/.test(text)) signals.push("Finance");
+  if (/deadline|due by|by (monday|tuesday|wednesday|thursday|friday|tomorrow|today)|eod/.test(text)) signals.push("Deadline mentioned");
+  if (message.starred) signals.push("Starred");
+  return signals;
+}
+function suggestedNextStep(message: Message, signals: string[]) {
+  if (signals.includes("Possibly urgent")) return "Review this message soon. The preview contains urgency-related wording.";
+  if (signals.includes("Deadline mentioned")) return "Check the full email for the exact deadline and decide whether it needs a task.";
+  if (signals.includes("Response may be needed")) return "Review the question or request and decide whether a reply is needed.";
+  if (signals.includes("Scheduling")) return "Check whether this message requires a calendar update.";
+  if (signals.includes("Finance")) return "Verify the amount and payment context before taking action.";
+  return "Read the full conversation in Gmail and decide whether it needs a follow-up.";
 }
 
 export default function InboxPage() {
@@ -48,8 +89,10 @@ export default function InboxPage() {
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
+  const [tasks, setTasks] = useState<LocalTask[]>([]);
 
   const loadMessages = useCallback(async (runSync = false) => {
     setError("");
@@ -69,11 +112,10 @@ export default function InboxPage() {
       const next = (data.messages ?? []).map((item) => {
         const sender = senderDetails(item.from_address);
         return {
-          id: item.provider_message_id, sender: sender.name, email: sender.email,
-          initials: initialsFor(sender.name), subject: item.subject || "(no subject)",
-          snippet: item.snippet || "No preview available for this message.",
-          receivedAt: item.received_at, unread: !item.is_read, starred: item.is_starred,
-          labels: item.labels ?? []
+          id: item.provider_message_id, sender: cleanPreview(sender.name), email: sender.email,
+          initials: initialsFor(sender.name), subject: cleanPreview(item.subject) || "(no subject)",
+          snippet: cleanPreview(item.snippet), receivedAt: item.received_at,
+          unread: !item.is_read, starred: item.is_starred, labels: item.labels ?? []
         };
       });
       setMessages(next); setAccount(data.account ?? "Gmail connected");
@@ -106,9 +148,12 @@ export default function InboxPage() {
     });
   }, [activeView, messages, query]);
   const selected = messages.find((message) => message.id === selectedId) ?? null;
+  const selectedSignals = selected ? getSignals(selected) : [];
+  const openTasks = tasks.filter((task) => !task.done);
 
-  function unavailable(name: string) {
-    window.dispatchEvent(new CustomEvent("mailo:notice", { detail: name + " is not available in read-only mode yet." }));
+  function notify(message: string) {
+    setNotice(message);
+    window.setTimeout(() => setNotice(""), 2600);
   }
   function setView(view: View) {
     setActiveView(view); setMobileNavOpen(false); setSelectedRows([]);
@@ -120,27 +165,42 @@ export default function InboxPage() {
   function toggleRow(id: string) {
     setSelectedRows((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
   }
+  function addTasks(ids: string[]) {
+    const additions = messages.filter((message) => ids.includes(message.id) && !tasks.some((task) => task.sourceId === message.id))
+      .map((message) => ({ id: message.id, title: message.subject, sender: message.sender, sourceId: message.id, done: false }));
+    if (!additions.length) { notify("Those messages are already in your action queue."); return; }
+    setTasks((current) => [...current, ...additions]);
+    setSelectedRows([]);
+    notify(additions.length + " item" + (additions.length === 1 ? "" : "s") + " added to this session's action queue.");
+  }
+  async function copySelected() {
+    const selectedMessages = messages.filter((message) => selectedRows.includes(message.id));
+    if (!selectedMessages.length) return;
+    const content = selectedMessages.map((message) => [message.sender, message.subject, message.snippet].join("\n")).join("\n\n");
+    try { await navigator.clipboard.writeText(content); notify("Selected message summaries copied."); }
+    catch { notify("Clipboard access is unavailable in this browser."); }
+  }
 
   return (
     <main className="mailo-command">
       <aside className={mobileNavOpen ? "mailo-rail rail-open" : "mailo-rail"}>
         <a href="/inbox" className="mailo-monogram" aria-label="Mailo inbox">M</a>
-        <button className="rail-compose" aria-label="Compose unavailable in read-only mode" title="Compose is unavailable in read-only mode" disabled><Plus size={19} /></button>
+        <button className="rail-compose" onClick={() => notify("Sending and composing are disabled while Mailo is read-only.")} aria-label="Compose"><Plus size={19} /></button>
         <div className="rail-group"><span className="rail-caption">MAIL</span>
           <button className={activeView === "inbox" ? "rail-link active" : "rail-link"} onClick={() => setView("inbox")} title="Inbox" aria-label="Inbox"><Inbox size={19} />{unreadCount > 0 && <i>{unreadCount}</i>}</button>
           <button className={activeView === "starred" ? "rail-link active" : "rail-link"} onClick={() => setView("starred")} title={"Starred (" + starredCount + ")"} aria-label="Starred"><Star size={19} /></button>
           <button className={activeView === "sent" ? "rail-link active" : "rail-link"} onClick={() => setView("sent")} title="Sent" aria-label="Sent"><Send size={19} /></button>
-          <button className="rail-link disabled" onClick={() => unavailable("Scheduled mail")} title="Scheduled" aria-label="Scheduled"><CalendarClock size={19} /></button>
+          <button className={activeView === "scheduled" ? "rail-link active" : "rail-link"} onClick={() => setView("scheduled")} title="Scheduled" aria-label="Scheduled"><CalendarClock size={19} /></button>
         </div>
         <div className="rail-divider" />
         <div className="rail-group"><span className="rail-caption">FOCUS</span>
-          <button className={activeView === "actions" ? "rail-link active" : "rail-link"} onClick={() => setView("actions")} title="Action queue" aria-label="Action queue"><ClipboardCheck size={19} /></button>
-          <button className="rail-link disabled" onClick={() => unavailable("Smart folders")} title="Smart folders" aria-label="Smart folders"><Layers3 size={19} /></button>
+          <button className={activeView === "actions" ? "rail-link active" : "rail-link"} onClick={() => setView("actions")} title={"Action queue (" + openTasks.length + ")"} aria-label="Action queue"><ClipboardCheck size={19} />{openTasks.length > 0 && <i>{openTasks.length}</i>}</button>
+          <button className="rail-link" onClick={() => notify("Smart folders will be available when intent classification is added.")} title="Smart folders" aria-label="Smart folders"><Layers3 size={19} /></button>
         </div>
         <div className="rail-spacer" />
         <div className="rail-group rail-bottom">
-          <button className="rail-link disabled" onClick={() => unavailable("Labels")} title="Labels" aria-label="Labels"><Tag size={19} /></button>
-          <button className="rail-link disabled" onClick={() => unavailable("Settings")} title="Settings" aria-label="Settings"><Settings2 size={19} /></button>
+          <button className="rail-link" onClick={() => notify("Labels are not synced into Mailo yet.")} title="Labels" aria-label="Labels"><Tag size={19} /></button>
+          <button className="rail-link" onClick={() => notify("Account settings are managed in your Mailo profile.")} title="Settings" aria-label="Settings"><Settings2 size={19} /></button>
           <div className="rail-avatar" title={account || "Mailo account"}>{account ? initialsFor(account) : "M"}</div>
           <span className="readonly-pill">read-only</span>
         </div>
@@ -151,25 +211,29 @@ export default function InboxPage() {
         <header className="feed-header">
           <div className="feed-heading-line">
             <div className="feed-breadcrumb"><button className="mobile-rail-toggle" onClick={() => setMobileNavOpen(true)} aria-label="Open navigation"><Menu size={18} /></button><span>Workspace</span><ChevronRight size={14} /><strong>{viewTitle[activeView]}</strong></div>
-            <div className="feed-header-actions"><span className="connection-indicator"><i />{account ? "Gmail connected" : "Not connected"}</span><button className="feed-icon-button" aria-label="Help" onClick={() => unavailable("Help centre")}><CircleHelp size={17} /></button><button className="feed-icon-button" aria-label="Notifications" onClick={() => unavailable("Notifications")}><Bell size={17} /></button></div>
+            <div className="feed-header-actions"><span className="connection-indicator"><i />{account ? "Gmail connected" : "Not connected"}</span><button className="feed-icon-button" aria-label="Help" onClick={() => notify("Mailo syncs Gmail previews and metadata in read-only mode.")}><CircleHelp size={17} /></button><button className="feed-icon-button" aria-label="Notifications" onClick={() => notify("You're all caught up.")}><Bell size={17} /></button></div>
           </div>
           <label className="command-search"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search anything..." aria-label="Search emails" /><kbd><Command size={11} /> K</kbd></label>
         </header>
         <div className="feed-scroll">
-          <div className="feed-title-row"><div><div className="feed-overline">YOUR MAILBOX</div><h1>{viewTitle[activeView]} <span>{visibleMessages.length}</span></h1><p>{account || "Connect Gmail to load your messages."}</p></div><button className="sync-button" onClick={() => void loadMessages(true)} disabled={syncing || !account}><RefreshCw size={15} className={syncing ? "spin" : ""} />{syncing ? "Syncing" : "Sync"}</button></div>
+          <div className="feed-title-row"><div><div className="feed-overline">YOUR MAILBOX</div><h1>{viewTitle[activeView]} <span>{activeView === "actions" ? openTasks.length : visibleMessages.length}</span></h1><p>{account || "Connect Gmail to load your messages."}</p></div><button className="sync-button" onClick={() => void loadMessages(true)} disabled={syncing || !account}><RefreshCw size={15} className={syncing ? "spin" : ""} />{syncing ? "Syncing" : "Sync"}</button></div>
+          {notice && <div className="mailo-toast" role="status">{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={13} /></button></div>}
           {error && <div className="feed-alert" role="alert">{error}<button onClick={() => void loadMessages()}>Retry</button></div>}
           {activeView === "actions" ? (
-            <div className="empty-feed-state"><ClipboardCheck size={25} /><strong>No action items yet</strong><span>Mailo hasn't extracted tasks from your emails. AI action extraction is not enabled yet.</span></div>
+            <div className="task-list">
+              <div className="task-intro"><ListTodo size={17} /><span>Manual follow-ups saved for this session. Nothing is sent to Gmail.</span></div>
+              {tasks.length === 0 ? <div className="empty-feed-state"><ClipboardCheck size={25} /><strong>Your action queue is clear</strong><span>Select one or more emails and use “Add to queue” to keep track of follow-ups.</span></div> : tasks.map((task) => <article className={task.done ? "local-task done" : "local-task"} key={task.id}><button onClick={() => setTasks((current) => current.map((item) => item.id === task.id ? { ...item, done: !item.done } : item))} aria-label={task.done ? "Reopen task" : "Mark task done"}>{task.done ? <CircleCheck size={17} /> : <CircleAlert size={17} />}</button><div><strong>{task.title}</strong><span>From {task.sender} · Local session only</span></div><button className="task-remove" onClick={() => setTasks((current) => current.filter((item) => item.id !== task.id))} aria-label="Remove task"><X size={15} /></button></article>)}
+            </div>
           ) : activeView === "scheduled" ? (
             <div className="empty-feed-state"><CalendarClock size={25} /><strong>Scheduled mail isn't available yet</strong><span>This Gmail connection currently has read-only access.</span></div>
           ) : !account && !loading ? (
             <div className="empty-feed-state"><Mail size={25} /><strong>Connect your Gmail account</strong><span>Your inbox will appear here after you connect Google.</span><a href="/api/integrations/gmail/connect">Connect Gmail</a></div>
           ) : (
             <>
-              <section className="brief-strip"><div className="brief-strip-mark"><Clock3 size={16} /></div><div><strong>Inbox status</strong><span>{loading ? "Loading your latest messages…" : unreadCount + " unread across " + messages.length + " recently synced messages."}</span></div><span className="brief-strip-note">{lastSyncedAt ? "Synced " + formatDate(lastSyncedAt) : "Live mailbox data"}</span></section>
+              <div className="inbox-status-line"><span><i />{loading ? "Loading messages" : unreadCount + " unread"}</span><span>{lastSyncedAt ? "Synced " + formatDate(lastSyncedAt) : "Gmail preview sync"}</span></div>
               <div className="feed-toolbar">
-                <label className="select-all"><input type="checkbox" checked={visibleMessages.length > 0 && selectedRows.length === visibleMessages.length} onChange={(event) => setSelectedRows(event.target.checked ? visibleMessages.map((message) => message.id) : [])} /><span>Select all</span></label>
-                <div className="toolbar-right"><span className="sort-label">Newest first <ChevronDown size={13} /></span><button title="Archive unavailable in read-only mode" disabled><Archive size={16} /></button><button title="Snooze unavailable in read-only mode" disabled><Clock3 size={16} /></button><button title="Move unavailable in read-only mode" disabled><Layers3 size={16} /></button><button title="Mark as read unavailable in read-only mode" disabled><Mail size={16} /></button><button title="Create task unavailable" disabled><Plus size={16} /></button></div>
+                <label className="select-all"><input type="checkbox" checked={visibleMessages.length > 0 && visibleMessages.every((message) => selectedRows.includes(message.id))} onChange={(event) => setSelectedRows(event.target.checked ? visibleMessages.map((message) => message.id) : [])} /><span>{selectedRows.length ? selectedRows.length + " selected" : "Select all"}</span></label>
+                <div className="toolbar-right"><span className="sort-label">Newest first <ChevronDown size={13} /></span><button onClick={() => void copySelected()} disabled={!selectedRows.length} title="Copy selected summaries" aria-label="Copy selected summaries"><Copy size={16} /></button><button onClick={() => addTasks(selectedRows)} disabled={!selectedRows.length} title="Add selected to action queue" aria-label="Add selected to action queue"><Plus size={16} /></button><button onClick={() => setSelectedRows([])} disabled={!selectedRows.length} title="Clear selection" aria-label="Clear selection"><X size={16} /></button></div>
               </div>
               <div className="feed-list">
                 {loading && messages.length === 0 && <div className="feed-loading">Loading your inbox…</div>}
@@ -194,9 +258,14 @@ export default function InboxPage() {
       <aside className="mailo-context">
         {selected ? (
           <>
-            <header className="context-header"><div className="context-overline">MESSAGE DETAILS</div><div className="context-header-actions"><span className="context-readonly">READ ONLY</span><button className="feed-icon-button" aria-label="More options" onClick={() => unavailable("Message actions")}><MoreHorizontal size={18} /></button></div><h2>{selected.subject}</h2><div className="context-sender"><span className="context-avatar">{selected.initials}</span><span><strong>{selected.sender}</strong><small>{selected.email}</small></span></div><div className="context-meta"><span>Received</span><strong>{new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(selected.receivedAt))}</strong></div></header>
-            <div className="context-body"><div className="context-section-label">MESSAGE PREVIEW</div><p>{selected.snippet}</p><div className="preview-limitation"><ShieldCheck size={15} /><span>Mailo currently syncs message previews only. Full message reading and attachments are not available in this integration yet.</span></div><div className="context-section-label context-label-spaced">MESSAGE DETAILS</div><div className="detail-row"><span>Sender</span><strong>{selected.email || selected.sender}</strong></div><div className="detail-row"><span>Status</span><strong>{selected.unread ? "Unread" : "Read in Gmail"}</strong></div><div className="detail-row"><span>Starred</span><strong>{selected.starred ? "Yes" : "No"}</strong></div><div className="detail-row"><span>Attachments</span><strong>Not synced</strong></div></div>
-            <footer className="context-footer"><button className="context-primary" disabled title="Reply is not available in read-only mode"><Check size={15} /> Reply</button><button disabled title="Forward is not available in read-only mode">Forward</button><button disabled title="Task extraction is not available yet"><Plus size={15} /> Add task</button><div className="readonly-footer-note"><ShieldCheck size={13} /> Mailo cannot modify your Gmail account.</div></footer>
+            <header className="context-header"><div className="context-overline">MESSAGE CONTEXT</div><div className="context-header-actions"><span className="context-readonly">READ ONLY</span><button className="feed-icon-button" aria-label="More options" onClick={() => notify("Message actions are disabled in read-only mode.")}><MoreHorizontal size={18} /></button></div><h2>{selected.subject}</h2><div className="context-sender"><span className="context-avatar">{selected.initials}</span><span><strong>{selected.sender}</strong><small>{selected.email}</small></span></div><div className="context-meta"><span>Received</span><strong>{new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(selected.receivedAt))}</strong></div></header>
+            <div className="context-body">
+              <div className="context-section-label">MESSAGE PREVIEW</div><p className="message-preview-clean">{selected.snippet}</p>
+              <section className="intelligence-card"><div className="intelligence-heading"><span><ShieldCheck size={14} /> PREVIEW SIGNALS</span><small>Rule-based · Not AI-generated</small></div>{selectedSignals.length ? <div className="signal-list">{selectedSignals.map((signal) => <span key={signal}>{signal}</span>)}</div> : <p>No obvious deadline, question, or urgency signal was detected in the available preview.</p>}<div className="next-step"><strong>Suggested next step</strong><p>{suggestedNextStep(selected, selectedSignals)}</p></div></section>
+              <div className="context-section-label context-label-spaced">MESSAGE DETAILS</div><div className="detail-row"><span>Sender</span><strong>{selected.email || selected.sender}</strong></div><div className="detail-row"><span>Status</span><strong>{selected.unread ? "Unread" : "Read in Gmail"}</strong></div><div className="detail-row"><span>Starred</span><strong>{selected.starred ? "Yes" : "No"}</strong></div>
+              <div className="preview-limitation"><ShieldCheck size={15} /><span>Only Gmail metadata and snippets are synced. Open the original in Gmail to read the full message and attachments.</span></div>
+            </div>
+            <footer className="context-footer"><button className="context-primary" onClick={() => addTasks([selected.id])}><Plus size={15} /> Add to queue</button><button onClick={() => void navigator.clipboard?.writeText(selected.sender + "\n" + selected.subject + "\n" + selected.snippet).then(() => notify("Message summary copied.")).catch(() => notify("Clipboard access unavailable."))}><Copy size={14} /> Copy summary</button><a href={"https://mail.google.com/mail/u/0/#all/" + encodeURIComponent(selected.id)} target="_blank" rel="noreferrer">Open in Gmail <ChevronRight size={14} /></a><div className="readonly-footer-note"><ShieldCheck size={13} /> Mailo cannot modify your Gmail account.</div></footer>
           </>
         ) : <div className="context-empty"><Mail size={24} /><strong>Select a message</strong><span>Choose an email from the feed to inspect its available details.</span></div>}
       </aside>
