@@ -143,7 +143,7 @@ export default function Home() {
   const unreadCount = messages.filter((message) => message.unread && !message.completed).length;
   const dateLabel = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
 
-  function updateMessage(id: number, patch: Partial<Message>) {
+  function updateMessage(id: number | string, patch: Partial<Message>) {
     setMessages((current) => current.map((message) => message.id === id ? { ...message, ...patch } : message));
   }
 
