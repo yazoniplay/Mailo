@@ -49,7 +49,9 @@ function cleanPreview(value: string | null | undefined) {
       return point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : "";
     })
     .replace(/<[^>]*>/g, " ")
+    .replace(/[\u200B\u200C\u200D\uFEFF]/g, "")
     .replace(/[\s\u00a0]+/g, " ")
+    .replace(/\s+([,.;:!?])/g, "$1")
     .trim();
 }
 function formatDate(value: string) {
@@ -62,7 +64,10 @@ function formatDate(value: string) {
 function getSignals(message: Message) {
   const text = (message.subject + " " + message.snippet).toLowerCase();
   const signals: string[] = [];
-  if (/urgent|asap|immediately|time.sensitive|priority/.test(text)) signals.push("Possibly urgent");
+  if (/deploy(?:ment)? (?:has )?failed|failed to deploy|production build failed|build failed|release failed|pipeline failed|ci(?:\/cd)? failed|vercel.{0,30}failed/.test(text)) signals.push("Deployment failure");
+  if (/security code|verification code|one[- ]time (?:code|password)|\botp\b|two[- ]factor|2fa|new sign[- ]in|unusual sign[- ]in|password reset|suspicious activity/.test(text)) signals.push("Security / verification");
+  if (/account alert|account suspended|account disabled|unusual activity|quota exceeded|service outage|service degraded|payment failed|billing issue/.test(text)) signals.push("Account alert");
+  if (/urgent|asap|immediately|time.sensitive|priority|action required/.test(text)) signals.push("Possibly urgent");
   if (/\?|could you|can you|please (send|confirm|review|share|let me know)/.test(text)) signals.push("Response may be needed");
   if (/meeting|calendar|schedule|appointment|call at/.test(text)) signals.push("Scheduling");
   if (/invoice|payment|receipt|billing|€|\$|sek/.test(text)) signals.push("Finance");
@@ -71,6 +76,9 @@ function getSignals(message: Message) {
   return signals;
 }
 function suggestedNextStep(message: Message, signals: string[]) {
+  if (signals.includes("Security / verification")) return "Check whether you initiated this sign-in or verification request. Never share a security code with anyone; use the official account site if it looks unexpected.";
+  if (signals.includes("Deployment failure")) return "Open the deployment provider and inspect the failed build or deployment logs. Confirm the production status before retrying.";
+  if (signals.includes("Account alert")) return "Verify this alert directly in the service's official dashboard before changing account or billing settings.";
   if (signals.includes("Possibly urgent")) return "Review this message soon. The preview contains urgency-related wording.";
   if (signals.includes("Deadline mentioned")) return "Check the full email for the exact deadline and decide whether it needs a task.";
   if (signals.includes("Response may be needed")) return "Review the question or request and decide whether a reply is needed.";
@@ -261,7 +269,7 @@ export default function InboxPage() {
             <header className="context-header"><div className="context-overline">MESSAGE CONTEXT</div><div className="context-header-actions"><span className="context-readonly">READ ONLY</span><button className="feed-icon-button" aria-label="More options" onClick={() => notify("Message actions are disabled in read-only mode.")}><MoreHorizontal size={18} /></button></div><h2>{selected.subject}</h2><div className="context-sender"><span className="context-avatar">{selected.initials}</span><span><strong>{selected.sender}</strong><small>{selected.email}</small></span></div><div className="context-meta"><span>Received</span><strong>{new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(selected.receivedAt))}</strong></div></header>
             <div className="context-body">
               <div className="context-section-label">MESSAGE PREVIEW</div><p className="message-preview-clean">{selected.snippet}</p>
-              <section className="intelligence-card"><div className="intelligence-heading"><span><ShieldCheck size={14} /> PREVIEW SIGNALS</span><small>Rule-based · Not AI-generated</small></div>{selectedSignals.length ? <div className="signal-list">{selectedSignals.map((signal) => <span key={signal}>{signal}</span>)}</div> : <p>No obvious deadline, question, or urgency signal was detected in the available preview.</p>}<div className="next-step"><strong>Suggested next step</strong><p>{suggestedNextStep(selected, selectedSignals)}</p></div></section>
+              <section className="intelligence-card"><div className="intelligence-heading"><span><ShieldCheck size={14} /> PREVIEW SIGNALS</span><small>Rule-based · Not AI-generated</small></div>{selectedSignals.length ? <div className="signal-list">{selectedSignals.map((signal) => <span key={signal}>{signal}</span>)}</div> : <p>No matching action or urgency keywords were found in the available preview. The full email may contain additional context.</p>}<div className="next-step"><strong>Suggested next step</strong><p>{suggestedNextStep(selected, selectedSignals)}</p></div></section>
               <div className="context-section-label context-label-spaced">MESSAGE DETAILS</div><div className="detail-row"><span>Sender</span><strong>{selected.email || selected.sender}</strong></div><div className="detail-row"><span>Status</span><strong>{selected.unread ? "Unread" : "Read in Gmail"}</strong></div><div className="detail-row"><span>Starred</span><strong>{selected.starred ? "Yes" : "No"}</strong></div>
               <div className="preview-limitation"><ShieldCheck size={15} /><span>Only Gmail metadata and snippets are synced. Open the original in Gmail to read the full message and attachments.</span></div>
             </div>
