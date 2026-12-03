@@ -94,7 +94,10 @@ export default function Home() {
   useEffect(() => {
     let active = true;
     async function loadMailbox() {
-      const connectedNow = new URLSearchParams(window.location.search).get("gmail") === "connected";
+      const gmailStatus = new URLSearchParams(window.location.search).get("gmail");
+      const connectedNow = gmailStatus === "connected";
+      if (gmailStatus === "not-configured") showNotice("Gmail OAuth credentials still need to be configured on the deployment.");
+      if (gmailStatus === "oauth-error") showNotice("Google could not connect this mailbox. Check OAuth setup and try again.");
       try {
         if (connectedNow) { setSyncing(true); await fetch("/api/integrations/gmail/sync", { method: "POST" }); }
         const response = await fetch("/api/integrations/gmail/messages", { cache: "no-store" });
@@ -344,7 +347,7 @@ export default function Home() {
             ) : (
               <>
                 <span className="modal-icon"><Mail size={18} /></span><div className="section-kicker">BRING IT ALL TOGETHER</div><h2 id="modal-title">Connect your inbox.</h2>
-                <p>Provider sign-in is the next integration milestone. This preview does not request credentials or access any real mailbox.</p>
+                <p>Gmail connects through Google OAuth. The deployment needs its Google credentials configured before the secure connection can begin.</p>
                 <div className="provider-options"><a className="provider-option" href="/api/integrations/gmail/connect"><span className="provider-g">G</span><span><strong>Google / Gmail</strong><small>Connect securely with Google OAuth</small></span><ArrowUpRight size={16} /></a><div><span className="provider-o">O</span><span><strong>Microsoft Outlook</strong><small>Microsoft Graph — coming next</small></span><ChevronRight size={16} /></div><div><span className="provider-y">Y</span><span><strong>Yahoo and other providers</strong><small>Provider-specific support planned</small></span><ChevronRight size={16} /></div></div>
                 <button className="modal-secondary" onClick={() => setConnectOpen(false)}>Got it</button>
               </>
