@@ -3,9 +3,9 @@
 import { useMemo, useState } from "react";
 import {
   Archive, ArrowDown, ArrowUpRight, Bell, Check, ChevronDown, ChevronRight,
-  CircleHelp, Clock3, Command, Inbox, Mail, Menu, MoreHorizontal, Paperclip,
-  Plus, Search, Send, Settings2, ShieldCheck, Sparkles, Star, Tag, Trash2,
-  WandSparkles, X, Zap
+  CircleHelp, Clock3, Command, Inbox, Mail, Menu, MoreHorizontal, Plus,
+  Search, Send, Settings2, ShieldCheck, Sparkles, Star, Tag, Trash2,
+  WandSparkles, X
 } from "lucide-react";
 
 type Filter = "All mail" | "Important" | "Needs reply" | "Updates";
@@ -187,7 +187,7 @@ export default function Home() {
                 <h1>A clearer inbox.<br /><em>A calmer mind.</em></h1>
                 <p className="welcome-copy">Good afternoon. Here's what needs your attention today.</p>
               </div>
-              <div className="date-pill"><Clock3 size={14} /> Tuesday, 3 December <ChevronDown size={13} /></div>
+              <div className="date-pill"><Clock3 size={14} /> Thursday, 3 December <ChevronDown size={13} /></div>
             </section>
 
             <section className="stats-grid" aria-label="Inbox overview">
