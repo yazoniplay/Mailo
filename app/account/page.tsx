@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Mail, ShieldCheck } from "lucide-react";
 
 export const metadata = { title: "Your account — Mailo" };
+export const dynamic = "force-dynamic";
 
 export default async function AccountPage() {
   const supabase = await createClient();
