@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Check, ChevronDown, ChevronRight, ClipboardCheck, Command, Copy, Inbox,
+  Archive, Check, ChevronDown, ChevronRight, ClipboardCheck, Command, Copy, Inbox,
   Mail, Menu, Plus, RefreshCw, Search, Send, Settings2, ShieldCheck, Star, Clock3,
-  CircleCheck, CircleAlert, ListTodo, X
+  CircleCheck, CircleAlert, ListTodo, X, Trash2, PanelLeftClose, PanelLeftOpen, MailOpen
 } from "lucide-react";
+import ThemeToggle from "@/components/theme-toggle";
 
 type View = "inbox" | "starred" | "sent" | "actions";
 type GmailMessage = {
@@ -92,12 +93,23 @@ export default function InboxPage() {
   const [activeView, setActiveView] = useState<View>("inbox");
   const [query, setQuery] = useState("");
   const [account, setAccount] = useState("");
+  const [accountId, setAccountId] = useState("");
+  const [canWrite, setCanWrite] = useState(false);
+  const [connectionStatus, setConnectionStatus] = useState("");
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [composeTo, setComposeTo] = useState("");
+  const [composeCc, setComposeCc] = useState("");
+  const [composeBcc, setComposeBcc] = useState("");
+  const [composeSubject, setComposeSubject] = useState("");
+  const [composeBody, setComposeBody] = useState("");
+  const [sending, setSending] = useState(false);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   const [tasks, setTasks] = useState<LocalTask[]>([]);
 
@@ -112,9 +124,12 @@ export default function InboxPage() {
       const response = await fetch("/api/integrations/gmail/messages", { cache: "no-store" });
       if (response.status === 401) throw new Error("Your Mailo session has expired. Sign in again.");
       if (!response.ok) throw new Error("Mailo could not load your inbox.");
-      const data = await response.json() as { connected?: boolean; account?: string; lastSyncedAt?: string; messages?: GmailMessage[] };
+      const data = await response.json() as { connected?: boolean; account?: string; accountId?: string; canWrite?: boolean; connectionStatus?: string; lastSyncedAt?: string; messages?: GmailMessage[] };
+      setAccountId(data.accountId ?? "");
+      setCanWrite(Boolean(data.canWrite));
+      setConnectionStatus(data.connectionStatus ?? "");
       if (!data.connected) {
-        setMessages([]); setAccount(""); setLastSyncedAt(null); return;
+        setMessages([]); setAccount(""); setLastSyncedAt(data.lastSyncedAt ?? null); return;
       }
       const next = (data.messages ?? []).map((item) => {
         const sender = senderDetails(item.from_address);
@@ -141,13 +156,19 @@ export default function InboxPage() {
     if (params.has("gmail")) window.history.replaceState({}, "", window.location.pathname);
   }, [loadMessages]);
 
+  useEffect(() => {
+    if (!accountId) return;
+    const interval = window.setInterval(() => { void loadMessages(true); }, 30 * 60 * 1000);
+    return () => window.clearInterval(interval);
+  }, [accountId, loadMessages]);
+
   const unreadCount = messages.filter((message) => message.unread).length;
   const starredCount = messages.filter((message) => message.starred).length;
   const viewTitle: Record<View, string> = { inbox: "Inbox", starred: "Starred", sent: "Sent", actions: "Action queue" };
   const visibleMessages = useMemo(() => {
     const term = query.trim().toLowerCase();
     return messages.filter((message) => {
-      const inView = activeView === "inbox" ? !message.labels.includes("SENT")
+      const inView = activeView === "inbox" ? !message.labels.includes("SENT") && !message.labels.includes("TRASH") && !message.labels.includes("SPAM")
         : activeView === "starred" ? message.starred
         : activeView === "sent" ? message.labels.includes("SENT") : false;
       const matches = !term || [message.sender, message.email, message.subject, message.snippet].some((value) => value.toLowerCase().includes(term));
@@ -189,24 +210,33 @@ export default function InboxPage() {
   }
 
   return (
-    <main className="mailo-command">
-      <aside className={mobileNavOpen ? "mailo-rail rail-open" : "mailo-rail"}>
-        <a href="/inbox" className="mailo-monogram" aria-label="Mailo inbox">M</a>
-        <a className="rail-compose" href="https://mail.google.com/mail/u/0/#compose" target="_blank" rel="noreferrer" aria-label="Compose in Gmail"><Plus size={19} /></a>
+    <main className={sidebarCollapsed ? "mailo-command sidebar-collapsed" : "mailo-command"}>
+      <aside className={["mailo-rail", sidebarCollapsed ? "is-collapsed" : "", mobileNavOpen ? "rail-open" : ""].filter(Boolean).join(" ")}>
+        <div className="rail-brand-row">
+          <a href="/inbox" className="mailo-brand" aria-label="Mailo inbox">
+            <img src="/logo.png" alt="" onError={(event) => { event.currentTarget.style.display = "none"; }} />
+            <span>mailo<span>.</span></span>
+          </a>
+          <button className="rail-collapse" onClick={() => setSidebarCollapsed((value) => !value)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}>
+            {sidebarCollapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+          </button>
+        </div>
+        <button className="rail-compose" onClick={() => setComposeOpen(true)} aria-label="Compose new email"><Plus size={18} /><span>Compose</span></button>
         <div className="rail-group"><span className="rail-caption">MAIL</span>
-          <button className={activeView === "inbox" ? "rail-link active" : "rail-link"} onClick={() => setView("inbox")} title="Inbox" aria-label="Inbox"><Inbox size={19} />{unreadCount > 0 && <i>{unreadCount}</i>}</button>
-          <button className={activeView === "starred" ? "rail-link active" : "rail-link"} onClick={() => setView("starred")} title={"Starred (" + starredCount + ")"} aria-label="Starred"><Star size={19} /></button>
-          <button className={activeView === "sent" ? "rail-link active" : "rail-link"} onClick={() => setView("sent")} title="Sent" aria-label="Sent"><Send size={19} /></button>
+          <button className={activeView === "inbox" ? "rail-link active" : "rail-link"} onClick={() => setView("inbox")} title="Inbox" aria-label="Inbox"><Inbox size={19} /><span className="rail-link-label">Inbox</span>{unreadCount > 0 && <i>{unreadCount}</i>}</button>
+          <button className={activeView === "starred" ? "rail-link active" : "rail-link"} onClick={() => setView("starred")} title={"Starred (" + starredCount + ")"} aria-label="Starred"><Star size={19} /><span className="rail-link-label">Starred</span></button>
+          <button className={activeView === "sent" ? "rail-link active" : "rail-link"} onClick={() => setView("sent")} title="Sent" aria-label="Sent"><Send size={19} /><span className="rail-link-label">Sent</span></button>
         </div>
         <div className="rail-divider" />
         <div className="rail-group"><span className="rail-caption">FOCUS</span>
-          <button className={activeView === "actions" ? "rail-link active" : "rail-link"} onClick={() => setView("actions")} title={"Action queue (" + openTasks.length + ")"} aria-label="Action queue"><ClipboardCheck size={19} />{openTasks.length > 0 && <i>{openTasks.length}</i>}</button>
+          <button className={activeView === "actions" ? "rail-link active" : "rail-link"} onClick={() => setView("actions")} title={"Action queue (" + openTasks.length + ")"} aria-label="Action queue"><ClipboardCheck size={19} /><span className="rail-link-label">Action queue</span>{openTasks.length > 0 && <i>{openTasks.length}</i>}</button>
         </div>
         <div className="rail-spacer" />
         <div className="rail-group rail-bottom">
-          <a className="rail-link" href="/account" title="Account settings" aria-label="Account settings"><Settings2 size={19} /></a>
+          <a className="rail-link" href="/account" title="Account settings" aria-label="Account settings"><Settings2 size={19} /><span className="rail-link-label">Settings</span></a>
+          <ThemeToggle compact />
           <a className="rail-avatar" href="/account" title="Your Mailo account" aria-label="Your Mailo account">M</a>
-          <span className="readonly-pill">read-only</span>
+          <span className={canWrite ? "readonly-pill access-full" : "readonly-pill access-limited"}>{canWrite ? "FULL ACCESS" : "RECONNECT"}</span>
         </div>
       </aside>
       {mobileNavOpen && <button className="rail-scrim" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)} />}
@@ -215,7 +245,7 @@ export default function InboxPage() {
         <header className="feed-header">
           <div className="feed-heading-line">
             <div className="feed-breadcrumb"><button className="mobile-rail-toggle" onClick={() => setMobileNavOpen(true)} aria-label="Open navigation"><Menu size={18} /></button><span>Workspace</span><ChevronRight size={14} /><strong>{viewTitle[activeView]}</strong></div>
-            <div className="feed-header-actions"><span className="connection-indicator"><i />{account ? "Gmail connected" : "Not connected"}</span><a className="feed-icon-button" href="/#how-it-works" aria-label="Mailo help"><span aria-hidden="true">?</span></a></div>
+            <div className="feed-header-actions"><span className="connection-indicator"><i />{account ? "Gmail connected" : "Not connected"}</span><ThemeToggle compact /><a className="feed-icon-button" href="/#how-it-works" aria-label="Mailo help"><span aria-hidden="true">?</span></a></div>
           </div>
           <label className="command-search"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search anything..." aria-label="Search emails" /><kbd><Command size={11} /> K</kbd></label>
         </header>
@@ -223,6 +253,8 @@ export default function InboxPage() {
           <div className="feed-title-row"><div><div className="feed-overline">YOUR MAILBOX</div><h1>{viewTitle[activeView]} <span>{activeView === "actions" ? openTasks.length : visibleMessages.length}</span></h1><p>{account || "Connect Gmail to load your messages."}</p></div><button className="sync-button" onClick={() => void loadMessages(true)} disabled={syncing || !account}><RefreshCw size={15} className={syncing ? "spin" : ""} />{syncing ? "Syncing" : "Sync"}</button></div>
           {notice && <div className="mailo-toast" role="status">{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={13} /></button></div>}
           {error && <div className="feed-alert" role="alert">{error}<button onClick={() => void loadMessages()}>Retry</button></div>}
+          {!canWrite && account && <div className="permission-banner"><ShieldCheck size={16} /><span>Reconnect Gmail to enable sending, archiving, starring and other mailbox actions.</span><a href="/api/integrations/gmail/connect">Enable full access <ChevronRight size={14} /></a></div>}
+          {connectionStatus === "reauthorization_required" && <div className="permission-banner"><ShieldCheck size={16} /><span>Your Gmail session needs to be reconnected.</span><a href="/api/integrations/gmail/connect">Reconnect <ChevronRight size={14} /></a></div>}
           {activeView === "actions" ? (
             <div className="task-list">
               <div className="task-intro"><ListTodo size={17} /><span>Manual follow-ups saved for this session. Nothing is sent to Gmail.</span></div>
@@ -235,7 +267,7 @@ export default function InboxPage() {
               <div className="inbox-status-line"><span><i />{loading ? "Loading messages" : unreadCount + " unread"}</span><span>{lastSyncedAt ? "Synced " + formatDate(lastSyncedAt) : "Gmail preview sync"}</span></div>
               <div className="feed-toolbar">
                 <label className="select-all"><input type="checkbox" checked={visibleMessages.length > 0 && visibleMessages.every((message) => selectedRows.includes(message.id))} onChange={(event) => setSelectedRows(event.target.checked ? visibleMessages.map((message) => message.id) : [])} /><span>{selectedRows.length ? selectedRows.length + " selected" : "Select all"}</span></label>
-                <div className="toolbar-right"><span className="sort-label">Newest first <ChevronDown size={13} /></span><button onClick={() => void copySelected()} disabled={!selectedRows.length} title="Copy selected summaries" aria-label="Copy selected summaries"><Copy size={16} /></button><button onClick={() => addTasks(selectedRows)} disabled={!selectedRows.length} title="Add selected to action queue" aria-label="Add selected to action queue"><Plus size={16} /></button><button onClick={() => setSelectedRows([])} disabled={!selectedRows.length} title="Clear selection" aria-label="Clear selection"><X size={16} /></button></div>
+                <div className="toolbar-right"><span className="sort-label">Newest first <ChevronDown size={13} /></span><button onClick={() => void copySelected()} disabled={!selectedRows.length} title="Copy selected summaries" aria-label="Copy selected summaries"><Copy size={16} /></button><button onClick={() => addTasks(selectedRows)} disabled={!selectedRows.length} title="Add selected to action queue" aria-label="Add selected to action queue"><Plus size={16} /></button><button onClick={() => void performAction("archive", selectedRows)} disabled={!selectedRows.length || !canWrite} title="Archive selected" aria-label="Archive selected"><Archive size={16} /></button><button onClick={() => void performAction("mark-read", selectedRows)} disabled={!selectedRows.length || !canWrite} title="Mark selected as read" aria-label="Mark selected as read"><MailOpen size={16} /></button><button onClick={() => void performAction("trash", selectedRows)} disabled={!selectedRows.length || !canWrite} title="Move selected to trash" aria-label="Move selected to trash"><Trash2 size={16} /></button><button onClick={() => setSelectedRows([])} disabled={!selectedRows.length} title="Clear selection" aria-label="Clear selection"><X size={16} /></button></div>
               </div>
               <div className="feed-list">
                 {loading && messages.length === 0 && <div className="feed-loading">Loading your inbox…</div>}
@@ -251,7 +283,7 @@ export default function InboxPage() {
                   </article>
                 ))}
               </div>
-              <div className="feed-list-footer">Showing {visibleMessages.length} of {messages.length} synced messages <span>Gmail · read-only</span></div>
+              <div className="feed-list-footer">Showing {visibleMessages.length} of {messages.length} synced messages <span>Gmail · {canWrite ? "full access" : "limited access"}</span></div>
             </>
           )}
         </div>
@@ -260,17 +292,29 @@ export default function InboxPage() {
       <aside className="mailo-context">
         {selected ? (
           <>
-            <header className="context-header"><div className="context-overline">MESSAGE CONTEXT</div><div className="context-header-actions"><span className="context-readonly">READ ONLY</span></div><h2>{selected.subject}</h2><div className="context-sender"><span className="context-avatar">{selected.initials}</span><span><strong>{selected.sender}</strong><small>{selected.email}</small></span></div><div className="context-meta"><span>Received</span><strong>{new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(selected.receivedAt))}</strong></div></header>
+            <header className="context-header"><div className="context-overline">MESSAGE CONTEXT</div><div className="context-header-actions"><span className="context-readonly">{canWrite ? "CONNECTED" : "LIMITED ACCESS"}</span></div><h2>{selected.subject}</h2><div className="context-sender"><span className="context-avatar">{selected.initials}</span><span><strong>{selected.sender}</strong><small>{selected.email}</small></span></div><div className="context-meta"><span>Received</span><strong>{new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(selected.receivedAt))}</strong></div></header>
             <div className="context-body">
               <div className="context-section-label">MESSAGE PREVIEW</div><p className="message-preview-clean">{selected.snippet}</p>
               <section className="intelligence-card"><div className="intelligence-heading"><span><ShieldCheck size={14} /> PREVIEW SIGNALS</span><small>Rule-based · Not AI-generated</small></div>{selectedSignals.length ? <div className="signal-list">{selectedSignals.map((signal) => <span key={signal}>{signal}</span>)}</div> : <p>No matching action or urgency keywords were found in the available preview. The full email may contain additional context.</p>}<div className="next-step"><strong>Suggested next step</strong><p>{suggestedNextStep(selected, selectedSignals)}</p></div></section>
               <div className="context-section-label context-label-spaced">MESSAGE DETAILS</div><div className="detail-row"><span>Sender</span><strong>{selected.email || selected.sender}</strong></div><div className="detail-row"><span>Status</span><strong>{selected.unread ? "Unread" : "Read in Gmail"}</strong></div><div className="detail-row"><span>Starred</span><strong>{selected.starred ? "Yes" : "No"}</strong></div>
               <div className="preview-limitation"><ShieldCheck size={15} /><span>Only Gmail metadata and snippets are synced. Open the original in Gmail to read the full message and attachments.</span></div>
             </div>
-            <footer className="context-footer"><button className="context-primary" onClick={() => addTasks([selected.id])}><Plus size={15} /> Add to queue</button><button onClick={() => void navigator.clipboard?.writeText(selected.sender + "\n" + selected.subject + "\n" + selected.snippet).then(() => notify("Message summary copied.")).catch(() => notify("Clipboard access unavailable."))}><Copy size={14} /> Copy summary</button><a href={"https://mail.google.com/mail/u/0/#all/" + encodeURIComponent(selected.id)} target="_blank" rel="noreferrer">Open in Gmail <ChevronRight size={14} /></a><div className="readonly-footer-note"><ShieldCheck size={13} /> Mailo cannot modify your Gmail account.</div></footer>
+            <footer className="context-footer"><button className="context-primary" onClick={openReply} disabled={!canWrite}><Mail size={14} /> Reply</button><button onClick={() => void performAction("archive", [selected.id])} disabled={!canWrite}><Archive size={14} /> Archive</button><button onClick={() => void performAction(selected.starred ? "unstar" : "star", [selected.id])} disabled={!canWrite}><Star size={14} /> {selected.starred ? "Unstar" : "Star"}</button><button onClick={() => void performAction(selected.unread ? "mark-read" : "mark-unread", [selected.id])} disabled={!canWrite}><MailOpen size={14} /> Mark {selected.unread ? "read" : "unread"}</button><button onClick={() => void performAction("trash", [selected.id])} disabled={!canWrite}><Trash2 size={14} /> Trash</button><button onClick={() => void navigator.clipboard?.writeText(selected.sender + "\n" + selected.subject + "\n" + selected.snippet).then(() => notify("Message summary copied.")).catch(() => notify("Clipboard access unavailable."))}><Copy size={14} /> Copy</button><a href={"https://mail.google.com/mail/u/0/#all/" + encodeURIComponent(selected.id)} target="_blank" rel="noreferrer">Open in Gmail <ChevronRight size={14} /></a></footer>
           </>
         ) : <div className="context-empty"><Mail size={24} /><strong>Select a message</strong><span>Choose an email from the feed to inspect its available details.</span></div>}
       </aside>
+      {composeOpen && <div className="compose-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setComposeOpen(false); }}>
+        <form className="compose-window" onSubmit={(event) => void sendMessage(event)}>
+          <header className="compose-header"><div><Mail size={17} /><strong>New message</strong></div><button type="button" onClick={() => setComposeOpen(false)} aria-label="Close composer"><X size={17} /></button></header>
+          {!canWrite && <div className="compose-permission-note">Reconnect Gmail with full permissions before you can send.</div>}
+          <label className="compose-field"><span>To</span><input autoFocus value={composeTo} onChange={(event) => setComposeTo(event.target.value)} placeholder="name@example.com" required /></label>
+          <label className="compose-field"><span>Cc</span><input value={composeCc} onChange={(event) => setComposeCc(event.target.value)} placeholder="Optional" /></label>
+          <label className="compose-field"><span>Bcc</span><input value={composeBcc} onChange={(event) => setComposeBcc(event.target.value)} placeholder="Optional" /></label>
+          <label className="compose-field"><span>Subject</span><input value={composeSubject} onChange={(event) => setComposeSubject(event.target.value)} placeholder="Subject" /></label>
+          <textarea className="compose-body" value={composeBody} onChange={(event) => setComposeBody(event.target.value)} placeholder="Write your message…" />
+          <footer className="compose-footer"><span>Sending from {account || "your connected Gmail"}</span><button className="compose-send" type="submit" disabled={sending || !canWrite || !accountId}>{sending ? <RefreshCw size={15} className="spin" /> : <Send size={15} />}{sending ? "Sending…" : "Send message"}</button></footer>
+        </form>
+      </div>}
     </main>
   );
 }
