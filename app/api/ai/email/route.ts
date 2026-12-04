@@ -62,7 +62,7 @@ export async function POST(request: Request) {
 
   try {
     const token = await getGoogleAccessToken(admin, user.id, account.id);
-    const response = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(input.messageId)}?format=full`, {
+    const response = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(input.messageId!)}?format=full`, {
       headers: { authorization: `Bearer ${token}` }, cache: "no-store",
     });
     if (!response.ok) return NextResponse.json({ error: "Gmail could not retrieve this message." }, { status: 502 });
