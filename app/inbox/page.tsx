@@ -434,7 +434,7 @@ export default function InboxPage() {
     setAskMessages((current) => [...current, { role: "user", content: question }]);
     setAskInput("");
     try {
-      const response = await fetch("/api/ai/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accountId, messageIds: ids, action: "ask", question, scope: askScope }) });
+      const response = await fetch("/api/ai/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accountId, messageIds: ids, action: "ask", question, scope: askScope, history: askMessages.slice(-8) }) });
       const result = await response.json() as { answer?: string; error?: string };
       if (!response.ok) throw new Error(result.error || "Mailo could not answer that question.");
       if (typeof result.answer !== "string" || !result.answer.trim()) throw new Error("Mailo returned an empty answer. Try rephrasing the question.");
