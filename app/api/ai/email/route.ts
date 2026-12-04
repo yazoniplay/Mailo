@@ -40,7 +40,7 @@ export async function POST(request: Request) {
   const supabase = await createClient(); const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   const input = await request.json().catch(() => null) as { accountId?: string; messageId?: string; messageIds?: string[]; action?: string; text?: string; instruction?: string } | null;
-  if (!input || !["analyze", "draft_reply", "inbox_briefing", "summarize", "rewrite"].includes(input.action ?? "")) return NextResponse.json({ error: "Invalid AI request." }, { status: 400 });
+  if (!input || !["analyze", "draft_reply", "inbox_briefing", "summarize", "catch_up", "rewrite"].includes(input.action ?? "")) return NextResponse.json({ error: "Invalid AI request." }, { status: 400 });
   if (!process.env.GROQ_API_KEY) return NextResponse.json({ error: "AI is not configured yet. Add GROQ_API_KEY to the deployment environment." }, { status: 503 });
   const admin = createAdminClient();
   const { data: preferences } = await admin.from("user_preferences").select("ai_processing_enabled").eq("user_id", user.id).maybeSingle();
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
     if (!/^[0-9a-f-]{36}$/i.test(input.accountId ?? "")) return NextResponse.json({ error: "Select a connected Gmail account." }, { status: 400 });
     const { data: account } = await admin.from("email_accounts").select("id").eq("id", input.accountId).eq("user_id", user.id).eq("provider_id", "gmail").eq("connection_status", "connected").maybeSingle();
     if (!account) return NextResponse.json({ error: "Connected Gmail account not found." }, { status: 404 });
-    const workspaceAction = input.action === "inbox_briefing" || input.action === "summarize";
+    const workspaceAction = input.action === "inbox_briefing" || input.action === "summarize" || input.action === "catch_up";
     const ids = workspaceAction ? (Array.isArray(input.messageIds) ? input.messageIds.filter((id): id is string => typeof id === "string" && /^[a-zA-Z0-9_-]{1,200}$/.test(id)).slice(0, 10) : []) : [input.messageId ?? ""];
     if (!ids.length || (!workspaceAction && !/^[a-zA-Z0-9_-]{1,200}$/.test(ids[0]))) return NextResponse.json({ error: "Choose at least one email to process." }, { status: 400 });
     const { data: rows } = await admin.from("email_messages").select("provider_message_id").eq("user_id", user.id).eq("account_id", account.id).in("provider_message_id", ids);
@@ -73,6 +73,10 @@ export async function POST(request: Request) {
     if (input.action === "analyze") {
       const result = await askMailo("Analyze this single email. Return JSON with string fields summary and priority (low, normal or high), arrays action_items and key_points, and boolean reply_needed. Do not invent facts.", context, 900);
       return NextResponse.json({ summary: typeof result.summary === "string" ? result.summary.slice(0, 1200) : "", priority: ["low", "normal", "high"].includes(String(result.priority)) ? result.priority : "normal", action_items: stringList(result.action_items), key_points: stringList(result.key_points), reply_needed: Boolean(result.reply_needed) });
+    }
+    if (input.action === "catch_up") {
+      const result = await askMailo("Prepare a personal catch-up briefing for the user based only on these emails. Explain what happened since they were last here, group related updates, surface genuinely important changes, identify replies they may want to send, and suggest practical next steps. Do not invent dates, deadlines, events, or urgency. Return JSON with string fields headline and summary, arrays important_updates, replies_to_consider, and tasks_to_do. Keep it concise, prioritize the newest and most consequential information, and say when there is nothing requiring action.", context, 1500);
+      return NextResponse.json({ headline: typeof result.headline === "string" ? result.headline.slice(0, 160) : "Here’s what happened", summary: typeof result.summary === "string" ? result.summary.slice(0, 1400) : "", important_updates: stringList(result.important_updates), replies_to_consider: stringList(result.replies_to_consider), tasks_to_do: stringList(result.tasks_to_do) });
     }
     if (input.action === "summarize") {
       const result = await askMailo("Summarize this set of emails for a busy user. Return JSON with string fields summary and headline, array key_points, and message_summaries array of objects with subject, summary and priority (low, normal, high). Keep each email distinct.", context, 1300);
