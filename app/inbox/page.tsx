@@ -207,6 +207,7 @@ export default function InboxPage() {
   }, [accountId, loadMessages]);
 
   const unreadCount = messages.filter((message) => message.unread).length;
+  const newUnreadMessages = messages.filter((message) => message.unread && (!previousVisitAt || new Date(message.receivedAt).getTime() > Date.parse(previousVisitAt)));
   const starredCount = messages.filter((message) => message.starred).length;
   const viewTitle: Record<View, string> = { inbox: "Inbox", starred: "Starred", sent: "Sent", actions: "Action queue", priority: "Priority", "needs-reply": "Needs reply", archive: "Archive", "all-mail": "All mail" };
   const visibleMessages = useMemo(() => {
@@ -394,9 +395,8 @@ export default function InboxPage() {
     try {
       const refreshed = await loadMessages(true);
       const cutoff = previousVisitAt ? Date.parse(previousVisitAt) : Number.NaN;
-      const updates = (Number.isFinite(cutoff)
-        ? refreshed.filter((message) => new Date(message.receivedAt).getTime() > cutoff)
-        : refreshed.slice(0, 10))
+      const updates = refreshed
+        .filter((message) => message.unread && (!Number.isFinite(cutoff) || new Date(message.receivedAt).getTime() > cutoff))
         .sort((a, b) => new Date(b.receivedAt).getTime() - new Date(a.receivedAt).getTime())
         .slice(0, 10);
       if (!updates.length) {
@@ -529,8 +529,8 @@ export default function InboxPage() {
           ) : (
             <>
               
-              {activeView === "inbox" && visitReady && <section className="welcome-back-card" aria-label="Welcome back briefing">
-                <div className="welcome-back-copy"><span className="welcome-back-eyebrow"><Sparkles size={13} /> MAILO AI BRIEFING</span><h2>Welcome back.</h2><p>{previousVisitAt ? "Here’s what’s changed in your inbox since your last visit." : "Get a clear picture of what’s happening across your inbox."}</p><div className="welcome-back-stats"><span><strong>{previousVisitAt ? messages.filter((message) => new Date(message.receivedAt).getTime() > Date.parse(previousVisitAt)).length : messages.length}</strong>{previousVisitAt ? " new since last visit" : " recent messages"}</span><i /> <span><strong>{unreadCount}</strong> unread</span></div></div>
+              {activeView === "inbox" && visitReady && newUnreadMessages.length > 0 && <section className="welcome-back-card" aria-label="Welcome back briefing">
+                <div className="welcome-back-copy"><span className="welcome-back-eyebrow"><Sparkles size={13} /> MAILO AI BRIEFING</span><h2>Welcome back.</h2><p>{previousVisitAt ? "Here’s what’s changed in your inbox since your last visit." : "Get a clear picture of what’s happening across your inbox."}</p><div className="welcome-back-stats"><span><strong>{newUnreadMessages.length}</strong>" new unread"</span><i /> <span><strong>{unreadCount}</strong> unread</span></div></div>
                 <button className="welcome-back-action" onClick={() => void runCatchUp()} disabled={catchUpBusy || !accountId || loading}>{catchUpBusy ? <RefreshCw size={15} className="spin" /> : <Sparkles size={15} />}{catchUpBusy ? "Catching you up…" : previousVisitAt ? "Catch me up" : "Summarize recent mail"}</button>
                 {(catchUpError || catchUpResult) && <div className="welcome-back-result">{catchUpError ? <p className="welcome-back-error" role="alert">{catchUpError}</p> : <><div className="welcome-back-result-head"><strong>{String(catchUpResult?.headline || "Your inbox briefing")}</strong><button onClick={() => setCatchUpResult(null)} aria-label="Dismiss briefing"><X size={14} /></button></div>{typeof catchUpResult?.summary === "string" && <p>{catchUpResult.summary}</p>}{(["important_updates", "replies_to_consider", "tasks_to_do"] as const).map((key) => { const items = catchUpResult?.[key]; return Array.isArray(items) && items.length ? <div className="welcome-back-group" key={key}><strong>{key === "important_updates" ? "What happened" : key === "replies_to_consider" ? "Replies to consider" : "Suggested next steps"}</strong><ul>{items.map((item, index) => <li key={index}>{String(item)}</li>)}</ul></div> : null; })}</>}</div>}
               </section>}
