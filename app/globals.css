@@ -1943,3 +1943,11 @@ html[data-theme="dark"] .ai-priority span { color:#d6e8e2; background:#25403a; }
 @media (max-width: 600px) {
   .full-message-reader iframe { min-height:440px!important; height:65vh!important; }
 }
+
+.ai-add-tasks {
+  display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:7px 9px;
+  border:1px solid var(--line);border-radius:8px;color:var(--teal);
+  background:var(--paper);font-size:9px;font-weight:700;cursor:pointer;
+}
+.ai-add-tasks:hover { border-color:#83b9aa;background:var(--soft); }
+html[data-theme="dark"] .ai-add-tasks { color:#91d6c6;background:#14272a;border-color:rgba(177,220,210,.16); }
