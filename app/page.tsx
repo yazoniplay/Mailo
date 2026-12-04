@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import MailoMark from "@/components/mailo-mark";
 import {
   ArrowRight, ArrowUpRight, Check, ChevronDown, Command, Inbox,
   LockKeyhole, Mail, Menu, MessageSquareText, Sparkles, X, Zap
