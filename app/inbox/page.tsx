@@ -172,7 +172,7 @@ export default function InboxPage() {
       const response = await fetch("/api/integrations/gmail/messages", { cache: "no-store" });
       if (response.status === 401) throw new Error("Your Mailo session has expired. Sign in again.");
       if (!response.ok) throw new Error("Mailo could not load your inbox.");
-      const data = await response.json() as { connected?: boolean; account?: string; accountId?: string; canWrite?: boolean; connectionStatus?: string; lastSyncedAt?: string; messages?: GmailMessage[] };
+      const data = await response.json() as { connected?: boolean; account?: string; accountId?: string; canWrite?: boolean; aiProcessingEnabled?: boolean; connectionStatus?: string; lastSyncedAt?: string; messages?: GmailMessage[] };
       setAccountId(data.accountId ?? "");
       setCanWrite(Boolean(data.canWrite));
       setConnectionStatus(data.connectionStatus ?? "");
@@ -193,7 +193,7 @@ export default function InboxPage() {
       });
       setMessages(next); setAccount(data.account ?? "Your mailbox");
       setLastSyncedAt(data.lastSyncedAt ?? null);
-      const pendingTriage = next.filter((message) => !message.aiTriagedAt && message.labels.includes("INBOX") && !message.labels.includes("SENT"));
+      const pendingTriage = (data.aiProcessingEnabled ? next : []).filter((message) => !message.aiTriagedAt && message.labels.includes("INBOX") && !message.labels.includes("SENT"));
       if (pendingTriage.length) {
         void (async () => {
           for (let offset = 0; offset < pendingTriage.length; offset += 10) {
