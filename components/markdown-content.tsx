@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ElementType, ReactNode } from "react";
 
 type Token = { type: "text" | "code" | "bold" | "italic" | "strike" | "link"; value: string; href?: string };
 
@@ -72,7 +72,7 @@ export default function MarkdownContent({ content, className = "" }: { content: 
     const heading = line.match(/^\s*(#{1,6})\s+(.+?)\s*#*\s*$/);
     if (heading) {
       const level = heading[1].length;
-      const Tag = (`h${level}`) as keyof JSX.IntrinsicElements;
+      const Tag = (`h${level}`) as ElementType;
       blocks.push(<Tag key={blocks.length}><Inline value={heading[2]} /></Tag>);
       index++;
       continue;
