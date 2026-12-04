@@ -77,6 +77,14 @@ function formatDate(value: string) {
     : new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(date);
 }
 function getSignals(message: Message) {
+  if (message.aiTriagedAt) {
+    const aiSignals: string[] = [];
+    if (message.aiPriority === "high") aiSignals.push("Possibly urgent");
+    if (message.aiReplyNeeded) aiSignals.push("Response may be needed");
+    if (message.aiActionNeeded) aiSignals.push("Action needed");
+    if (message.starred) aiSignals.push("Starred");
+    return aiSignals;
+  }
   const text = (message.subject + " " + message.snippet).toLowerCase();
   const signals: string[] = [];
   if (/deploy(?:ment)? (?:has )?failed|failed to deploy|production build failed|build failed|release failed|pipeline failed|ci(?:\/cd)? failed|vercel.{0,30}failed/.test(text)) signals.push("Deployment failure");
