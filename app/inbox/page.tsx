@@ -325,7 +325,7 @@ export default function InboxPage() {
     if (!selected) return;
     setComposeTo(selected.email);
     setComposeSubject(selected.subject.toLowerCase().startsWith("re:") ? selected.subject : "Re: " + selected.subject);
-    setComposeBody("\n\n--- Original message preview ---\n" + selected.snippet);
+    setComposeBody("\n\n--- Original message ---\n" + (messageDetail?.bodyText || selected.snippet));
     setComposeOpen(true);
   }
 
