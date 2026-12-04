@@ -132,6 +132,11 @@ export default function InboxPage() {
   const [aiWorkspaceBusy, setAiWorkspaceBusy] = useState<"briefing" | "summarize" | null>(null);
   const [aiWorkspaceResult, setAiWorkspaceResult] = useState<Record<string, unknown> | null>(null);
   const [aiRewriteBusy, setAiRewriteBusy] = useState(false);
+  const [previousVisitAt, setPreviousVisitAt] = useState<string | null>(null);
+  const [visitReady, setVisitReady] = useState(false);
+  const [catchUpBusy, setCatchUpBusy] = useState(false);
+  const [catchUpResult, setCatchUpResult] = useState<Record<string, unknown> | null>(null);
+  const [catchUpError, setCatchUpError] = useState("");
 
   const loadMessages = useCallback(async (runSync = false) => {
     setError("");
@@ -152,7 +157,7 @@ export default function InboxPage() {
       setCanWrite(Boolean(data.canWrite));
       setConnectionStatus(data.connectionStatus ?? "");
       if (!data.connected) {
-        setMessages([]); setAccount(""); setLastSyncedAt(data.lastSyncedAt ?? null); return;
+        setMessages([]); setAccount(""); setLastSyncedAt(data.lastSyncedAt ?? null); return [];
       }
       const next = (data.messages ?? []).map((item) => {
         const sender = senderDetails(item.from_address);
@@ -167,9 +172,20 @@ export default function InboxPage() {
       setLastSyncedAt(data.lastSyncedAt ?? null);
       setSelectedId((current) => current && next.some((item) => item.id === current) ? current : next[0]?.id ?? null);
       setSelectedRows([]);
+      return next;
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Something went wrong while loading your inbox.");
+      return [];
     } finally { setLoading(false); setSyncing(false); }
+  }, []);
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem("mailo.last-visit-at");
+      if (stored && !Number.isNaN(Date.parse(stored))) setPreviousVisitAt(stored);
+      localStorage.setItem("mailo.last-visit-at", new Date().toISOString());
+    } catch { /* catch-up remains available for recent mail */ }
+    setVisitReady(true);
   }, []);
 
   useEffect(() => {
@@ -365,6 +381,30 @@ export default function InboxPage() {
     finally { setAiWorkspaceBusy(null); }
   }
 
+  async function runCatchUp() {
+    if (!accountId || catchUpBusy) return;
+    setCatchUpBusy(true); setCatchUpError(""); setCatchUpResult(null);
+    try {
+      const refreshed = await loadMessages(true);
+      const cutoff = previousVisitAt ? Date.parse(previousVisitAt) : Number.NaN;
+      const updates = (Number.isFinite(cutoff)
+        ? refreshed.filter((message) => new Date(message.receivedAt).getTime() > cutoff)
+        : refreshed.slice(0, 10))
+        .sort((a, b) => new Date(b.receivedAt).getTime() - new Date(a.receivedAt).getTime())
+        .slice(0, 10);
+      if (!updates.length) {
+        setCatchUpResult({ headline: "You’re all caught up", summary: previousVisitAt ? "No new messages have arrived since your last visit." : "There are no recent messages to summarize yet.", important_updates: [], replies_to_consider: [], tasks_to_do: [] });
+        return;
+      }
+      const response = await fetch("/api/ai/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accountId, messageIds: updates.map((message) => message.id), action: "catch_up" }) });
+      const result = await response.json() as Record<string, unknown> & { error?: string };
+      if (!response.ok) throw new Error(result.error || "Mailo could not prepare your catch-up briefing.");
+      setCatchUpResult(result);
+    } catch (error) {
+      setCatchUpError(error instanceof Error ? error.message : "Mailo could not prepare your catch-up briefing.");
+    } finally { setCatchUpBusy(false); }
+  }
+
   async function polishComposeDraft() {
     if (!composeBody.trim()) { notify("Write a draft first."); return; }
     setAiRewriteBusy(true);
@@ -462,6 +502,11 @@ export default function InboxPage() {
           ) : (
             <>
               
+              {activeView === "inbox" && visitReady && <section className="welcome-back-card" aria-label="Welcome back briefing">
+                <div className="welcome-back-copy"><span className="welcome-back-eyebrow"><Sparkles size={13} /> MAILO AI BRIEFING</span><h2>Welcome back.</h2><p>{previousVisitAt ? "Here’s what’s changed in your inbox since your last visit." : "Get a clear picture of what’s happening across your inbox."}</p><div className="welcome-back-stats"><span><strong>{previousVisitAt ? messages.filter((message) => new Date(message.receivedAt).getTime() > Date.parse(previousVisitAt)).length : messages.length}</strong>{previousVisitAt ? " new since last visit" : " recent messages"}</span><i /> <span><strong>{unreadCount}</strong> unread</span></div></div>
+                <button className="welcome-back-action" onClick={() => void runCatchUp()} disabled={catchUpBusy || !accountId || loading}>{catchUpBusy ? <RefreshCw size={15} className="spin" /> : <Sparkles size={15} />}{catchUpBusy ? "Catching you up…" : previousVisitAt ? "Catch me up" : "Summarize recent mail"}</button>
+                {(catchUpError || catchUpResult) && <div className="welcome-back-result">{catchUpError ? <p className="welcome-back-error" role="alert">{catchUpError}</p> : <><div className="welcome-back-result-head"><strong>{String(catchUpResult?.headline || "Your inbox briefing")}</strong><button onClick={() => setCatchUpResult(null)} aria-label="Dismiss briefing"><X size={14} /></button></div>{typeof catchUpResult?.summary === "string" && <p>{catchUpResult.summary}</p>}{(["important_updates", "replies_to_consider", "tasks_to_do"] as const).map((key) => { const items = catchUpResult?.[key]; return Array.isArray(items) && items.length ? <div className="welcome-back-group" key={key}><strong>{key === "important_updates" ? "What happened" : key === "replies_to_consider" ? "Replies to consider" : "Suggested next steps"}</strong><ul>{items.map((item, index) => <li key={index}>{String(item)}</li>)}</ul></div> : null; })}</>}</div>}
+              </section>}
               <div className="inbox-status-line"><span><i />{loading ? "Loading messages" : unreadCount + " unread"}</span><span>{lastSyncedAt ? "Synced " + formatDate(lastSyncedAt) + " · auto-sync every 30 min" : "Auto-sync every 30 minutes"}</span></div>
               <div className="feed-toolbar">
                 <label className="select-all"><input type="checkbox" checked={visibleMessages.length > 0 && visibleMessages.every((message) => selectedRows.includes(message.id))} onChange={(event) => setSelectedRows(event.target.checked ? visibleMessages.map((message) => message.id) : [])} /><span>{selectedRows.length ? selectedRows.length + " selected" : "Select all"}</span></label>
