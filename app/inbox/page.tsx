@@ -10,7 +10,7 @@ import ThemeToggle from "@/components/theme-toggle";
 import MailoMark from "@/components/mailo-mark";
 import MarkdownContent from "@/components/markdown-content";
 
-type View = "inbox" | "starred" | "sent" | "actions" | "priority" | "needs-reply" | "archive" | "all-mail";
+type View = "inbox" | "starred" | "sent" | "actions" | "priority" | "needs-reply" | "needs-action" | "archive" | "all-mail";
 type GmailMessage = {
   provider_message_id: string;
   from_address: { name?: string; address?: string } | string | null;
@@ -248,7 +248,7 @@ export default function InboxPage() {
   const unreadCount = messages.filter((message) => message.unread).length;
   const newUnreadMessages = messages.filter((message) => message.unread && message.labels.includes("INBOX") && (!previousVisitAt || new Date(message.receivedAt).getTime() > Date.parse(previousVisitAt)));
   const starredCount = messages.filter((message) => message.starred).length;
-  const viewTitle: Record<View, string> = { inbox: "Inbox", starred: "Starred", sent: "Sent", actions: "Action queue", priority: "Priority", "needs-reply": "Needs reply", archive: "Archive", "all-mail": "All mail" };
+  const viewTitle: Record<View, string> = { inbox: "Inbox", starred: "Starred", sent: "Sent", actions: "Action queue", priority: "Priority", "needs-reply": "Needs reply", "needs-action": "Needs action", archive: "Archive", "all-mail": "All mail" };
   const visibleMessages = useMemo(() => {
     const term = query.trim().toLowerCase();
     return messages.filter((message) => {
@@ -256,7 +256,8 @@ export default function InboxPage() {
         : activeView === "starred" ? message.starred
         : activeView === "sent" ? message.labels.includes("SENT")
         : activeView === "priority" ? getSignals(message).some((signal) => ["Deployment failure", "Security / verification", "Account alert", "Possibly urgent", "Deadline mentioned"].includes(signal))
-        : activeView === "needs-reply" ? getSignals(message).includes("Response may be needed")
+         : activeView === "needs-reply" ? getSignals(message).includes("Response may be needed")
+        : activeView === "needs-action" ? getSignals(message).includes("Action needed")
         : activeView === "archive" ? !message.labels.some((label) => ["INBOX", "SENT", "TRASH", "SPAM", "DRAFT"].includes(label))
         : activeView === "all-mail" ? !message.labels.some((label) => ["TRASH", "SPAM", "DRAFT"].includes(label)) : false;
       const matches = !term || [message.sender, message.email, message.subject, message.snippet].some((value) => value.toLowerCase().includes(term));
@@ -330,6 +331,7 @@ export default function InboxPage() {
       if (view === "sent") return message.labels.includes("SENT");
       if (view === "priority") return getSignals(message).some((signal) => ["Deployment failure", "Security / verification", "Account alert", "Possibly urgent", "Deadline mentioned"].includes(signal));
       if (view === "needs-reply") return getSignals(message).includes("Response may be needed");
+      if (view === "needs-action") return getSignals(message).includes("Action needed");
       if (view === "archive") return !message.labels.some((label) => ["INBOX", "SENT", "TRASH", "SPAM", "DRAFT"].includes(label));
       if (view === "all-mail") return !message.labels.some((label) => ["TRASH", "SPAM", "DRAFT"].includes(label));
       return false;
@@ -528,6 +530,7 @@ export default function InboxPage() {
         <div className="rail-group rail-secondary"><span className="rail-caption">WORKSPACE</span>
           <button className={activeView === "priority" ? "rail-link active" : "rail-link"} onClick={() => setView("priority")} title="Priority" aria-label="Priority"><ShieldCheck size={19} /><span className="rail-link-label">Priority</span></button>
           <button className={activeView === "needs-reply" ? "rail-link active" : "rail-link"} onClick={() => setView("needs-reply")} title="Needs reply" aria-label="Needs reply"><MailOpen size={19} /><span className="rail-link-label">Needs reply</span></button>
+          <button className={activeView === "needs-action" ? "rail-link active" : "rail-link"} onClick={() => setView("needs-action")} title="Needs action" aria-label="Needs action"><ListTodo size={19} /><span className="rail-link-label">Needs action</span></button>
           <button className={activeView === "all-mail" ? "rail-link active" : "rail-link"} onClick={() => setView("all-mail")} title="All mail" aria-label="All mail"><Mail size={19} /><span className="rail-link-label">All mail</span></button>
           <button className={activeView === "archive" ? "rail-link active" : "rail-link"} onClick={() => setView("archive")} title="Archive" aria-label="Archive"><Archive size={19} /><span className="rail-link-label">Archive</span></button>
         </div>
