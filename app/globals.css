@@ -1383,3 +1383,11 @@ html[data-theme="dark"] .settings-footer{color:#849b95}
 @media(prefers-reduced-motion:reduce){
  .rail-link:hover{transform:none!important}
 }
+
+
+.reader-meta{display:flex;flex-direction:column;gap:5px;padding:10px 12px;margin:0 0 9px;border:1px solid #e3eae6;border-radius:10px;background:#f8fbf9;color:#738078;font-size:9px;overflow-wrap:anywhere}
+.reader-meta b{display:inline-block;min-width:24px;color:#42564c;font-weight:700}
+.settings-brand svg{width:32px;height:32px;flex:0 0 auto}
+.settings-brand{gap:9px}
+.site-brand>svg{flex:0 0 auto;filter:drop-shadow(0 5px 12px rgba(27,196,177,.13))}
+@media(max-width:850px){.mailo-command{grid-template-columns: minmax(0,1fr)!important}.mailo-rail{position:fixed;top:0;bottom:0;left:0;width:260px;max-width:84vw;transform:translateX(-105%);transition:transform .24s cubic-bezier(.2,.7,.25,1)}.mailo-rail.rail-open{transform:translateX(0)}.mailo-command.sidebar-collapsed .mailo-rail{width:260px;max-width:84vw;align-items:stretch!important}.mailo-command.sidebar-collapsed .mailo-brand>span,.mailo-command.sidebar-collapsed .rail-caption,.mailo-command.sidebar-collapsed .rail-link-label,.mailo-command.sidebar-collapsed .rail-compose>span,.mailo-command.sidebar-collapsed .readonly-pill{display:initial!important}.mailo-command.sidebar-collapsed .rail-link,.mailo-command.sidebar-collapsed .rail-compose{justify-content:flex-start!important;padding:0 12px!important}.mailo-command.sidebar-collapsed .rail-group{align-items:stretch!important}.rail-scrim{position:fixed;inset:0;z-index:4;display:block;border:0;background:rgba(5,18,22,.48)}}
