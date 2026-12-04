@@ -39,8 +39,8 @@ async function loadMessage(token: string, id: string) {
 export async function POST(request: Request) {
   const supabase = await createClient(); const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
-  const input = await request.json().catch(() => null) as { accountId?: string; messageId?: string; messageIds?: string[]; action?: string; text?: string; instruction?: string } | null;
-  if (!input || !["analyze", "draft_reply", "inbox_briefing", "summarize", "catch_up", "rewrite"].includes(input.action ?? "")) return NextResponse.json({ error: "Invalid AI request." }, { status: 400 });
+  const input = await request.json().catch(() => null) as { accountId?: string; messageId?: string; messageIds?: string[]; action?: string; text?: string; instruction?: string; question?: string; scope?: string } | null;
+  if (!input || !["analyze", "draft_reply", "inbox_briefing", "summarize", "catch_up", "rewrite", "ask"].includes(input.action ?? "")) return NextResponse.json({ error: "Invalid AI request." }, { status: 400 });
   if (!process.env.GROQ_API_KEY) return NextResponse.json({ error: "AI is not configured yet. Add GROQ_API_KEY to the deployment environment." }, { status: 503 });
   const admin = createAdminClient();
   const { data: preferences } = await admin.from("user_preferences").select("ai_processing_enabled").eq("user_id", user.id).maybeSingle();
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
     if (!/^[0-9a-f-]{36}$/i.test(input.accountId ?? "")) return NextResponse.json({ error: "Select a connected Gmail account." }, { status: 400 });
     const { data: account } = await admin.from("email_accounts").select("id").eq("id", input.accountId).eq("user_id", user.id).eq("provider_id", "gmail").eq("connection_status", "connected").maybeSingle();
     if (!account) return NextResponse.json({ error: "Connected Gmail account not found." }, { status: 404 });
-    const workspaceAction = input.action === "inbox_briefing" || input.action === "summarize" || input.action === "catch_up";
+    const workspaceAction = input.action === "inbox_briefing" || input.action === "summarize" || input.action === "catch_up" || input.action === "ask";
     const ids = workspaceAction ? (Array.isArray(input.messageIds) ? input.messageIds.filter((id): id is string => typeof id === "string" && /^[a-zA-Z0-9_-]{1,200}$/.test(id)).slice(0, 10) : []) : [input.messageId ?? ""];
     if (!ids.length || (!workspaceAction && !/^[a-zA-Z0-9_-]{1,200}$/.test(ids[0]))) return NextResponse.json({ error: "Choose at least one email to process." }, { status: 400 });
     const { data: rows } = await admin.from("email_messages").select("provider_message_id").eq("user_id", user.id).eq("account_id", account.id).in("provider_message_id", ids);
@@ -66,6 +66,14 @@ export async function POST(request: Request) {
     const token = await getGoogleAccessToken(admin, user.id, account.id); const messages = [];
     for (const id of ids) messages.push(await loadMessage(token, id));
     const context = messages.map((message, index) => `EMAIL ${index + 1}\nFrom: ${message.from}\nTo: ${message.to}\nSubject: ${message.subject}\nBody: ${message.body}`).join("\n\n").slice(0, 28000);
+    if (input.action === "ask") {
+      const question = typeof input.question === "string" ? input.question.trim().slice(0, 700) : "";
+      if (!question) return NextResponse.json({ error: "Enter a question for Mailo." }, { status: 400 });
+      const task = "Answer the user's question using only the supplied email context. If the context does not contain the answer, say that clearly. Distinguish facts from reasonable interpretation. Never claim to have sent, changed, or verified anything. User question: " + question + ". Return JSON with string field answer. Use concise, readable paragraphs or bullets where useful.";
+      const result = await askMailo(task, context, 1100);
+      if (typeof result.answer !== "string") throw new Error("Invalid answer response.");
+      return NextResponse.json({ answer: result.answer.slice(0, 5000) });
+    }
     if (input.action === "draft_reply") {
       const result = await askMailo("Draft a concise, context-aware reply to this email. Do not send it. Return JSON with string field draft. If a reply is inappropriate or missing information, say so briefly in draft.", context, 800);
       if (typeof result.draft !== "string") throw new Error("Invalid draft response."); return NextResponse.json({ draft: result.draft.slice(0, 6000) });
