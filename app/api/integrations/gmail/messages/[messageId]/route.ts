@@ -50,8 +50,7 @@ function prepareEmailHtml(html: string, images: Record<string, string>) {
     .replace(/\s(on[a-z]+)\s*=\s*[^\s>]+/gi, "")
     .replace(/(href|src)\s*=\s*(["'])\s*javascript:[\s\S]*?\2/gi, '$1="#"');
   for (const [contentId, url] of Object.entries(images)) {
-    const escaped = contentId.replace(/[.*+?^${}()|[\]\\]/g, "\\function headerValue(headers: Array<{ name: string; value: string }> = [], name: string) {");
-    safe = safe.replace(new RegExp(`(src\\s*=\\s*["'])cid:${escaped}(["'])`, "gi"), `$1${url}$2`);
+    safe = safe.split("cid:" + contentId).join(url).split("CID:" + contentId).join(url);
   }
   return safe;
 }
