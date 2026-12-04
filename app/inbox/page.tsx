@@ -20,10 +20,16 @@ type GmailMessage = {
   is_read: boolean;
   is_starred: boolean;
   labels?: string[] | null;
+  ai_priority?: "low" | "normal" | "high" | null;
+  ai_reply_needed?: boolean | null;
+  ai_action_needed?: boolean | null;
+  ai_triage_summary?: string | null;
+  ai_triaged_at?: string | null;
 };
 type Message = {
   id: string; sender: string; email: string; initials: string; subject: string;
   snippet: string; receivedAt: string; unread: boolean; starred: boolean; labels: string[];
+  aiPriority: "low" | "normal" | "high" | null; aiReplyNeeded: boolean | null; aiActionNeeded: boolean | null; aiTriageSummary: string; aiTriagedAt: string | null;
 };
 type LocalTask = { id: string; title: string; sender: string; sourceId: string; done: boolean };
 type MessageDetail = { id: string; from: string; to: string; cc: string; date: string; bodyHtml: string; bodyText: string };
@@ -171,7 +177,10 @@ export default function InboxPage() {
           id: item.provider_message_id, sender: cleanPreview(sender.name), email: sender.email,
           initials: initialsFor(sender.name), subject: cleanPreview(item.subject) || "(no subject)",
           snippet: cleanPreview(item.snippet), receivedAt: item.received_at,
-          unread: !item.is_read, starred: item.is_starred, labels: item.labels ?? []
+          unread: !item.is_read, starred: item.is_starred, labels: item.labels ?? [],
+          aiPriority: item.ai_priority ?? null, aiReplyNeeded: item.ai_reply_needed ?? null,
+          aiActionNeeded: item.ai_action_needed ?? null, aiTriageSummary: item.ai_triage_summary ?? "",
+          aiTriagedAt: item.ai_triaged_at ?? null
         };
       });
       setMessages(next); setAccount(data.account ?? "Gmail connected");
@@ -511,7 +520,7 @@ export default function InboxPage() {
         <header className="feed-header">
           <div className="feed-heading-line">
             <div className="feed-breadcrumb"><button className="mobile-rail-toggle" onClick={() => setMobileNavOpen(true)} aria-label="Open navigation"><Menu size={18} /></button><span>Workspace</span><ChevronRight size={14} /><strong>{viewTitle[activeView]}</strong></div>
-            <div className="feed-header-actions"><span className="connection-indicator"><i />{account ? "Gmail connected" : "Not connected"}</span><ThemeToggle compact /><a className="feed-icon-button" href="/#how-it-works" aria-label="Mailo help"><CircleHelp size={17} /></a></div>
+            <div className="feed-header-actions"><ThemeToggle compact /><a className="feed-icon-button" href="/#how-it-works" aria-label="Mailo help"><CircleHelp size={17} /></a></div>
           </div>
           <label className="command-search"><Search size={17} /><input ref={searchInputRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search anything..." aria-label="Search emails" /><kbd><Command size={11} /> K</kbd></label>
         </header>
@@ -564,13 +573,13 @@ export default function InboxPage() {
                     <input className="row-checkbox" type="checkbox" checked={selectedRows.includes(message.id)} onChange={() => toggleRow(message.id)} aria-label={"Select " + message.subject} />
                     <button className="feed-message-main" onClick={() => setSelectedId(message.id)}>
                       <span className={message.unread ? "feed-sender-avatar unread" : "feed-sender-avatar"}>{message.initials}</span>
-                      <span className="feed-message-copy"><span className="feed-message-meta"><strong className={message.unread ? "unread-text" : ""}>{message.sender}</strong><time>{formatDate(message.receivedAt)}</time></span><span className="feed-message-subject"><strong>{message.subject}</strong>{showSnippets && <span> — {message.snippet}</span>}</span><span className="feed-message-tags">{message.unread && <i className="tag-unread">Unread</i>}{message.starred && <i className="tag-starred"><Star size={10} /> Starred</i>}{message.labels.includes("SENT") && <i>Sent</i>}</span></span>
+                      <span className="feed-message-copy"><span className="feed-message-meta"><strong className={message.unread ? "unread-text" : ""}>{message.sender}</strong><time>{formatDate(message.receivedAt)}</time></span><span className="feed-message-subject"><strong>{message.subject}</strong>{showSnippets && <span> — {message.snippet}</span>}</span><span className="feed-message-tags">{message.unread && <i className="tag-unread">Unread</i>}{message.starred && <i className="tag-starred"><Star size={10} /> Starred</i>}{message.labels.includes("SENT") && <i>Sent</i>}{message.aiTriagedAt && message.aiPriority === "high" && <i className="tag-ai-priority">Priority</i>}{message.aiTriagedAt && message.aiReplyNeeded && <i className="tag-ai-reply">Reply</i>}{message.aiTriagedAt && message.aiActionNeeded && <i className="tag-ai-action">Action</i>}</span></span>
                     </button>
                     <span className="feed-row-end">{message.starred && <Star size={14} fill="currentColor" />}</span>
                   </article>
                 ))}
               </div>
-              <div className="feed-list-footer">Showing {visibleMessages.length} of {messages.length} synced messages <span>Gmail · {canWrite ? "full access" : "limited access"}</span></div>
+              <div className="feed-list-footer">Showing {visibleMessages.length} of {messages.length} messages</div>
             </>
           )}
         </div>
@@ -579,7 +588,7 @@ export default function InboxPage() {
       <aside className="mailo-context">
         {selected ? (
           <>
-            <header className="context-header"><div className="context-overline">MESSAGE CONTEXT</div><div className="context-header-actions"><span className="context-readonly">{canWrite ? "CONNECTED" : "LIMITED ACCESS"}</span></div><h2>{selected.subject}</h2><div className="context-sender"><span className="context-avatar">{selected.initials}</span><span><strong>{selected.sender}</strong><small>{selected.email}</small></span></div><div className="context-meta"><span>Received</span><strong>{new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(selected.receivedAt))}</strong></div></header>
+            <header className="context-header"><div className="context-overline">MESSAGE CONTEXT</div><h2>{selected.subject}</h2><div className="context-sender"><span className="context-avatar">{selected.initials}</span><span><strong>{selected.sender}</strong><small>{selected.email}</small></span></div><div className="context-meta"><span>Received</span><strong>{new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(selected.receivedAt))}</strong></div></header>
             <div className="context-body">
               <section className="mailo-ai-workspace" aria-label="Mailo AI workspace">
                 <div className="mailo-ai-topline"><div className="mailo-ai-brand"><span className="mailo-ai-mark"><Sparkles size={16} /></span><div><strong>Mailo AI</strong><small>Your inbox, understood.</small></div></div><span className="mailo-ai-optin">PRIVATE · OPT-IN</span></div>
@@ -624,7 +633,7 @@ export default function InboxPage() {
           <label className="compose-field"><span>Bcc</span><input value={composeBcc} onChange={(event) => setComposeBcc(event.target.value)} placeholder="Optional" /></label>
           <label className="compose-field"><span>Subject</span><input value={composeSubject} onChange={(event) => setComposeSubject(event.target.value)} placeholder="Subject" /></label>
           <textarea className="compose-body" value={composeBody} onChange={(event) => setComposeBody(event.target.value)} placeholder="Write your message…" />
-          <footer className="compose-footer"><span>Sending from {account || "your connected Gmail"}</span><button type="button" className="compose-ai-polish" onClick={() => void polishComposeDraft()} disabled={aiRewriteBusy || !composeBody.trim()}>{aiRewriteBusy ? <RefreshCw size={14} className="spin" /> : <Sparkles size={14} />}{aiRewriteBusy ? "Improving…" : "Improve with AI"}</button><button className="compose-send" type="submit" disabled={sending || !canWrite || !accountId}>{sending ? <RefreshCw size={15} className="spin" /> : <Send size={15} />}{sending ? "Sending…" : "Send message"}</button></footer>
+          <footer className="compose-footer"><button type="button" className="compose-ai-polish" onClick={() => void polishComposeDraft()} disabled={aiRewriteBusy || !composeBody.trim()}>{aiRewriteBusy ? <RefreshCw size={14} className="spin" /> : <Sparkles size={14} />}{aiRewriteBusy ? "Improving…" : "Improve with AI"}</button><button className="compose-send" type="submit" disabled={sending || !canWrite || !accountId}>{sending ? <RefreshCw size={15} className="spin" /> : <Send size={15} />}{sending ? "Sending…" : "Send message"}</button></footer>
         </form>
       </div>}
     </main>
