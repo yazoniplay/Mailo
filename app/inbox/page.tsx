@@ -335,6 +335,16 @@ export default function InboxPage() {
     setComposeOpen(true);
   }
 
+  function addAiActionItems() {
+    if (!selected || !aiAnalysis?.action_items.length) return;
+    const additions = aiAnalysis.action_items
+      .map((title, index) => ({ id: `ai-${selected.id}-${index}`, title, sender: selected.sender, sourceId: `${selected.id}:ai:${index}`, done: false }))
+      .filter((task) => !tasks.some((existing) => existing.sourceId === task.sourceId));
+    if (!additions.length) { notify("These AI action items are already in your queue."); return; }
+    setTasks((current) => [...current, ...additions]);
+    notify(`${additions.length} AI action item${additions.length === 1 ? "" : "s"} added to your queue.`);
+  }
+
   async function runAi(action: "analyze" | "draft_reply") {
     if (!selected || !accountId) return;
     setAiBusy(action);
@@ -464,6 +474,7 @@ export default function InboxPage() {
                    <p className="ai-summary">{aiAnalysis.summary}</p>
                    {aiAnalysis.key_points.length > 0 && <div><strong>Key points</strong><ul>{aiAnalysis.key_points.map((point, index) => <li key={index}>{point}</li>)}</ul></div>}
                    {aiAnalysis.action_items.length > 0 && <div><strong>Action items</strong><ul>{aiAnalysis.action_items.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
+                   {aiAnalysis.action_items.length > 0 && <button className="ai-add-tasks" onClick={addAiActionItems}><Plus size={12} /> Add action items to queue</button>}
                  </div> : <p>Get a concise summary, priority assessment and extracted action items. Enable AI processing in Account → Privacy to use these tools.</p>}
                  <div className="next-step"><strong>Preview signals · Rules-based</strong><p>{selectedSignals.length ? selectedSignals.join(" · ") : suggestedNextStep(selected, selectedSignals)}</p></div>
                </section>
