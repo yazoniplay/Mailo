@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft, ArrowUpRight, Check, CheckCircle2, ChevronRight, CircleHelp,
   Fingerprint, Laptop, LoaderCircle, LockKeyhole, Mail, Moon, Palette, RefreshCw,
-  PlugZap, Plus, ShieldCheck, Sun, Trash2, UserRound, X
+  PlugZap, Plus, ShieldCheck, Sun, Trash2, UserRound, X, SlidersHorizontal
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import ThemeToggle from "@/components/theme-toggle";
+import MailoMark from "@/components/mailo-mark";
 import { useTheme } from "@/components/theme-provider";
 
 type Provider = {
@@ -24,7 +25,7 @@ type Preferences = {
   email_body_storage_enabled: boolean;
   product_updates_enabled: boolean;
 };
-type Section = "profile" | "appearance" | "providers" | "privacy" | "security";
+type Section = "profile" | "appearance" | "providers" | "privacy" | "security" | "inbox";
 const fullAccessScope = "https://www.googleapis.com/auth/gmail.modify";
 
 export default function AccountWorkspace({
@@ -42,12 +43,12 @@ export default function AccountWorkspace({
   const [profileError, setProfileError] = useState("");
   const [busyProvider, setBusyProvider] = useState<string | null>(null);
   const [providerMessage, setProviderMessage] = useState("");
-  const [busyPreference, setBusyPreference] = useState<keyof Preferences | null>(null);
-  const { theme, setTheme } = useTheme();
+  const [busyPreference, setBusyPreference] = useState<keyof Preferences | null>(null);\n  const [showSnippets, setShowSnippets] = useState(true);\n  const [compactDensity, setCompactDensity] = useState(false);
+  const { theme, setTheme } = useTheme();\n\n  useEffect(() => {\n    try { const saved = JSON.parse(localStorage.getItem("mailo.inbox.preferences") || "{}") as { showSnippets?: boolean; compactDensity?: boolean };\n      if (typeof saved.showSnippets === "boolean") setShowSnippets(saved.showSnippets);\n      if (typeof saved.compactDensity === "boolean") setCompactDensity(saved.compactDensity);\n    } catch { /* use defaults */ }\n  }, []);\n\n  function saveInboxPreference(key: "showSnippets" | "compactDensity", value: boolean) {\n    if (key === "showSnippets") setShowSnippets(value); else setCompactDensity(value);\n    try { const current = JSON.parse(localStorage.getItem("mailo.inbox.preferences") || "{}"); localStorage.setItem("mailo.inbox.preferences", JSON.stringify({ ...current, [key]: value })); } catch { /* browser storage may be unavailable */ }\n  }
 
   const nav: { id: Section; label: string; icon: typeof UserRound; detail: string }[] = [
     { id: "profile", label: "Profile", icon: UserRound, detail: "Your identity and personal details" },
-    { id: "appearance", label: "Appearance", icon: Palette, detail: "Theme and interface preferences" },
+    { id: "appearance", label: "Appearance", icon: Palette, detail: "Theme and interface preferences" },\n    { id: "inbox", label: "Inbox", icon: SlidersHorizontal, detail: "Reading and mailbox display preferences" },
     { id: "providers", label: "Connected accounts", icon: PlugZap, detail: "Mailboxes and provider access" },
     { id: "privacy", label: "Privacy", icon: LockKeyhole, detail: "Data processing and storage controls" },
     { id: "security", label: "Security", icon: Fingerprint, detail: "Sessions and account access" },
@@ -111,7 +112,7 @@ export default function AccountWorkspace({
       <header className="settings-topbar">
         <a href="/inbox" className="settings-back"><ArrowLeft size={16} /><span>Back to inbox</span></a>
         <a href="/inbox" className="settings-brand">
-          <img src="/logo.png" alt="" onError={(event) => { event.currentTarget.style.display = "none"; }} />
+          <MailoMark size={32} />
           <span>mailo<span className="brand-dot">.</span></span>
         </a>
         <div className="settings-top-actions"><span className="settings-account-label">ACCOUNT SETTINGS</span><ThemeToggle compact /></div>
@@ -162,6 +163,15 @@ export default function AccountWorkspace({
             <section className="settings-card settings-summary-card"><div className="settings-summary-icon"><Palette size={19} /></div><div><strong>Designed for focus</strong><p>Mailo uses translucent surfaces sparingly so text remains readable in both themes.</p></div></section>
           </>}
 
+          {section === "inbox" && <>
+            <section className="settings-card">
+              <div className="settings-card-heading"><div className="settings-card-icon"><SlidersHorizontal size={18} /></div><div><h2>Inbox display</h2><p>Control how much information appears in your mailbox.</p></div></div>
+              <div className="settings-preference-row"><div><strong>Show message previews</strong><p>Display the first lines of each email in the message list.</p></div><button className={showSnippets ? "settings-switch on" : "settings-switch"} onClick={() => saveInboxPreference("showSnippets", !showSnippets)} aria-pressed={showSnippets}><i /></button></div>
+              <div className="settings-preference-row"><div><strong>Compact message density</strong><p>Reduce row spacing to fit more conversations on screen.</p></div><button className={compactDensity ? "settings-switch on" : "settings-switch"} onClick={() => saveInboxPreference("compactDensity", !compactDensity)} aria-pressed={compactDensity}><i /></button></div>
+              <p className="settings-note"><Laptop size={15} /> These display preferences are saved in this browser and apply to your inbox immediately.</p>
+            </section>
+          </>}
+          
           {section === "providers" && <>
             <section className="settings-card">
               <div className="settings-card-heading"><div className="settings-card-icon"><PlugZap size={18} /></div><div><h2>Your connected mailboxes</h2><p>Manage each provider connection independently.</p></div><a className="settings-connect-button" href="/api/integrations/gmail/connect"><Plus size={15} /> Add Gmail</a></div>
