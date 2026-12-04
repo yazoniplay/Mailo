@@ -4,7 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getGoogleAccessToken, GoogleReauthorizationRequired } from "@/lib/email/google-token";
 
 type Part = { mimeType?: string; body?: { data?: string }; parts?: Part[] };
-type FullMessage = { payload?: Part & { headers?: { name: string; value: string }[] }; snippet?: string };
+type FullMessage = { id?: string; payload?: Part & { headers?: { name: string; value: string }[] }; snippet?: string };
+type FullThread = { messages?: FullMessage[] };
 function decode(data?: string) { if (!data) return ""; try { return Buffer.from(data.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"); } catch { return ""; } }
 function collectText(part?: Part, output: { plain: string; html: string } = { plain: "", html: "" }) {
   if (!part) return output; const body = decode(part.body?.data);
@@ -57,7 +58,7 @@ export async function POST(request: Request) {
   const supabase = await createClient(); const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   const input = await request.json().catch(() => null) as { accountId?: string; messageId?: string; messageIds?: string[]; action?: string; text?: string; instruction?: string; question?: string; scope?: string; language?: string; history?: { role?: string; content?: string }[] } | null;
-  if (!input || !["analyze", "draft_reply", "inbox_briefing", "summarize", "catch_up", "rewrite", "ask", "triage", "translate", "security_check", "extract_tasks"].includes(input.action ?? "")) return NextResponse.json({ error: "Invalid AI request." }, { status: 400 });
+  if (!input || !["analyze", "draft_reply", "inbox_briefing", "summarize", "catch_up", "rewrite", "ask", "triage", "translate", "security_check", "extract_tasks", "thread_intelligence"].includes(input.action ?? "")) return NextResponse.json({ error: "Invalid AI request." }, { status: 400 });
   if (!process.env.GROQ_API_KEY) return NextResponse.json({ error: "AI is not configured yet. Add GROQ_API_KEY to the deployment environment." }, { status: 503 });
   const admin = createAdminClient();
   const { data: preferences } = await admin.from("user_preferences").select("ai_processing_enabled").eq("user_id", user.id).maybeSingle();
@@ -77,12 +78,53 @@ export async function POST(request: Request) {
     const workspaceAction = input.action === "inbox_briefing" || input.action === "summarize" || input.action === "catch_up" || input.action === "ask" || input.action === "triage";
     const ids = workspaceAction ? (Array.isArray(input.messageIds) ? input.messageIds.filter((id): id is string => typeof id === "string" && /^[a-zA-Z0-9_-]{1,200}$/.test(id)).slice(0, 10) : []) : [input.messageId ?? ""];
     if (!ids.length || (!workspaceAction && !/^[a-zA-Z0-9_-]{1,200}$/.test(ids[0]))) return NextResponse.json({ error: "Choose at least one email to process." }, { status: 400 });
-    const { data: rows } = await admin.from("email_messages").select("provider_message_id").eq("user_id", user.id).eq("account_id", account.id).in("provider_message_id", ids);
+    const { data: rows } = await admin.from("email_messages").select("provider_message_id,provider_thread_id").eq("user_id", user.id).eq("account_id", account.id).in("provider_message_id", ids);
     const ownedIds = (rows ?? []).map((row) => row.provider_message_id as string);
     if (ownedIds.length !== ids.length) return NextResponse.json({ error: "One or more selected messages were not found in this mailbox." }, { status: 404 });
     const token = await getGoogleAccessToken(admin, user.id, account.id); const messages = [];
     for (const id of ids) messages.push(await loadMessage(token, id));
     const context = messages.map((message, index) => `EMAIL ${index + 1}\nFrom: ${message.from}\nTo: ${message.to}\nSubject: ${message.subject}\nBody: ${message.body}`).join("\n\n").slice(0, 28000);
+    if (input.action === "thread_intelligence") {
+      const threadId = (rows ?? []).find((row) => row.provider_message_id === ids[0])?.provider_thread_id as string | null | undefined;
+      if (!threadId || !/^[a-zA-Z0-9_-]{1,200}$/.test(threadId)) {
+        return NextResponse.json({ error: "This email does not have a thread available for analysis." }, { status: 404 });
+      }
+      const threadResponse = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/threads/${encodeURIComponent(threadId)}?format=full`, {
+        headers: { authorization: `Bearer ${token}` },
+        cache: "no-store"
+      });
+      if (!threadResponse.ok) throw new Error("Gmail could not retrieve this conversation.");
+      const thread = await threadResponse.json() as FullThread;
+      const threadMessages = (thread.messages ?? []).slice(-12).map((item, index) => {
+        const headers = item.payload?.headers ?? [];
+        const bodies = collectText(item.payload);
+        return {
+          index: index + 1,
+          from: header(headers, "From"),
+          to: header(headers, "To"),
+          date: header(headers, "Date"),
+          subject: header(headers, "Subject") || "(no subject)",
+          body: (bodies.plain || stripHtml(bodies.html) || item.snippet || "").slice(0, 2600)
+        };
+      });
+      if (!threadMessages.length) return NextResponse.json({ error: "This conversation has no readable messages." }, { status: 404 });
+      const threadContext = threadMessages.map((message) =>
+        `MESSAGE ${message.index}\nDate: ${message.date}\nFrom: ${message.from}\nTo: ${message.to}\nSubject: ${message.subject}\nBody: ${message.body}`
+      ).join("\n\n").slice(0, 26000);
+      const result = await askMailo(
+        "Analyze this email conversation chronologically. Identify how the discussion developed, decisions explicitly made, questions still unanswered, and concrete follow-ups. Do not invent commitments, owners, dates or deadlines. Distinguish proposals from accepted decisions. Return JSON with string fields summary and current_status, and arrays timeline, decisions, open_questions, follow_ups. Each array item must be a concise string. If a category has no evidence, return an empty array.",
+        threadContext,
+        1500
+      );
+      return NextResponse.json({
+        summary: typeof result.summary === "string" ? result.summary.slice(0, 1200) : "",
+        current_status: typeof result.current_status === "string" ? result.current_status.slice(0, 600) : "",
+        timeline: stringList(result.timeline, 8),
+        decisions: stringList(result.decisions, 8),
+        open_questions: stringList(result.open_questions, 8),
+        follow_ups: stringList(result.follow_ups, 8)
+      });
+    }
     if (input.action === "translate") {
       const language = typeof input.language === "string" ? input.language.trim().slice(0, 60) : "";
       if (!language) return NextResponse.json({ error: "Choose a language for the translation." }, { status: 400 });
