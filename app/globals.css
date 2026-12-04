@@ -1767,3 +1767,118 @@ html:not([data-theme="dark"]) .rail-collapse{color:#72857c!important}
 .rail-link:hover {transform:none!important}
 .rail-link svg,.rail-compose:before {transition:none!important}
 .rail-compose:before {display:none!important}
+
+
+/* Final sidebar contract: persistent by default, theme-correct, motion without blur. */
+@media (min-width: 851px) {
+  .mailo-command {
+    grid-template-columns: 252px minmax(0, 1.48fr) minmax(300px, .98fr) !important;
+    transition: grid-template-columns 240ms cubic-bezier(.2,.75,.25,1) !important;
+  }
+  .mailo-command.sidebar-collapsed {
+    grid-template-columns: 76px minmax(0, 1.48fr) minmax(300px, .98fr) !important;
+  }
+  .mailo-rail {
+    position: relative !important;
+    width: auto !important;
+    min-width: 0 !important;
+    transform: none !important;
+    transition: background-color 180ms ease, border-color 180ms ease !important;
+    will-change: auto;
+  }
+}
+.mailo-rail {
+  --rail-bg: #f7faf8;
+  --rail-surface: #ffffff;
+  --rail-border: #e3ece7;
+  --rail-text: #526b61;
+  --rail-muted: #82958b;
+  --rail-hover: #edf5f0;
+  --rail-active: #e3f2e9;
+  --rail-active-text: #21664f;
+  --rail-accent: #328b68;
+  background: var(--rail-bg) !important;
+  color: var(--rail-text) !important;
+  border-right: 1px solid var(--rail-border) !important;
+  box-shadow: 5px 0 24px rgba(28, 67, 48, .045) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html:not([data-theme="dark"]) .mailo-rail {
+  --rail-bg: #f7faf8;
+  --rail-surface: #ffffff;
+  --rail-border: #e3ece7;
+  --rail-text: #526b61;
+  --rail-muted: #82958b;
+  --rail-hover: #edf5f0;
+  --rail-active: #e3f2e9;
+  --rail-active-text: #21664f;
+  --rail-accent: #328b68;
+  background: var(--rail-bg) !important;
+  border-color: var(--rail-border) !important;
+  color: var(--rail-text) !important;
+  box-shadow: 5px 0 24px rgba(28, 67, 48, .045) !important;
+}
+html:not([data-theme="dark"]) .mailo-brand { color: #183d35 !important; }
+html:not([data-theme="dark"]) .rail-caption { color: #8b9b91 !important; }
+html:not([data-theme="dark"]) .rail-link { color: #60766b !important; }
+html:not([data-theme="dark"]) .rail-link svg { color: #789084 !important; }
+html:not([data-theme="dark"]) .rail-link:hover {
+  color: #205e49 !important;
+  background: #edf5f0 !important;
+  border-color: #e2eee6 !important;
+}
+html:not([data-theme="dark"]) .rail-link.active {
+  color: #21664f !important;
+  background: #e3f2e9 !important;
+  border-color: #d7eadf !important;
+}
+html:not([data-theme="dark"]) .rail-link.active svg { color: #328b68 !important; }
+html:not([data-theme="dark"]) .rail-collapse {
+  color: #6b8377 !important;
+  background: #edf4ef !important;
+}
+html:not([data-theme="dark"]) .rail-bottom .theme-toggle { color: #61796d !important; }
+html[data-theme="dark"] .mailo-rail {
+  --rail-bg: #102a2b;
+  --rail-surface: #173536;
+  --rail-border: rgba(177,220,210,.13);
+  --rail-text: #b7ceca;
+  --rail-muted: #789894;
+  --rail-hover: rgba(218,255,246,.075);
+  --rail-active: rgba(48,180,151,.17);
+  --rail-active-text: #e0fff5;
+  --rail-accent: #55cdb0;
+  background: var(--rail-bg) !important;
+}
+.rail-link {
+  position: relative;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 160ms ease !important;
+}
+.rail-link:hover { transform: translateX(2px) !important; }
+.rail-link.active { box-shadow: inset 2px 0 0 var(--rail-accent) !important; }
+.rail-link svg { transition: transform 180ms cubic-bezier(.2,.75,.25,1), color 160ms ease !important; }
+.rail-link:hover svg { transform: scale(1.07); }
+.rail-compose {
+  transition: transform 180ms cubic-bezier(.2,.75,.25,1), box-shadow 180ms ease, filter 180ms ease !important;
+}
+.rail-compose:hover { transform: translateY(-2px) !important; box-shadow: 0 11px 24px rgba(8,151,135,.2) !important; }
+.rail-collapse {
+  transition: color 160ms ease, background-color 160ms ease, transform 220ms cubic-bezier(.2,.75,.25,1) !important;
+}
+.mailo-command.sidebar-collapsed .rail-collapse { transform: rotate(180deg); }
+.rail-bottom .theme-toggle, .rail-bottom .rail-avatar {
+  transition: color 160ms ease, background-color 160ms ease, transform 160ms ease !important;
+}
+@media (max-width: 850px) {
+  .mailo-command { transition: none !important; }
+  .mailo-rail { transition: transform 220ms cubic-bezier(.2,.75,.25,1), background-color 180ms ease !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mailo-command, .mailo-rail, .rail-link, .rail-link svg, .rail-compose, .rail-collapse,
+  .rail-bottom .theme-toggle, .rail-bottom .rail-avatar {
+    animation: none !important;
+    transition: none !important;
+  }
+  .rail-link:hover, .rail-compose:hover { transform: none !important; }
+}
