@@ -56,7 +56,7 @@ async function loadMessage(token: string, id: string) {
 export async function POST(request: Request) {
   const supabase = await createClient(); const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
-  const input = await request.json().catch(() => null) as { accountId?: string; messageId?: string; messageIds?: string[]; action?: string; text?: string; instruction?: string; question?: string; scope?: string; history?: { role?: string; content?: string }[] } | null;
+  const input = await request.json().catch(() => null) as { accountId?: string; messageId?: string; messageIds?: string[]; action?: string; text?: string; instruction?: string; question?: string; scope?: string; language?: string; history?: { role?: string; content?: string }[] } | null;
   if (!input || !["analyze", "draft_reply", "inbox_briefing", "summarize", "catch_up", "rewrite", "ask", "triage", "translate", "security_check", "extract_tasks"].includes(input.action ?? "")) return NextResponse.json({ error: "Invalid AI request." }, { status: 400 });
   if (!process.env.GROQ_API_KEY) return NextResponse.json({ error: "AI is not configured yet. Add GROQ_API_KEY to the deployment environment." }, { status: 503 });
   const admin = createAdminClient();

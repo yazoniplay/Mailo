@@ -2231,3 +2231,24 @@ html[data-theme="dark"] .theme-toggle svg{color:#bda8ed!important}
 @media(prefers-reduced-motion:reduce){
  .mailo-rail,.mailo-feed,.mailo-context,.feed-message,.rail-link,.rail-compose,.sync-button,.settings-card{animation:none!important;transition:none!important}
 }
+
+
+/* Additional Mailo AI controls */
+.mailo-ai-translate-control{display:grid;grid-template-rows:auto 1fr;gap:6px;min-width:0}
+.mailo-ai-translate-control>input{width:100%;min-width:0;height:29px;padding:0 9px;border:1px solid #e4e1eb;border-radius:8px;background:rgba(255,255,255,.86);color:#2b243b;font:inherit;font-size:10px;outline:none}
+.mailo-ai-translate-control>input:focus{border-color:#9c88c7;box-shadow:0 0 0 3px rgba(111,79,170,.1)}
+.mailo-ai-translate-control>button{display:flex;align-items:flex-start;gap:9px;min-width:0;min-height:62px;padding:11px;border:1px solid #e4e1eb;border-radius:11px;background:rgba(255,255,255,.82);color:#493676;text-align:left;cursor:pointer;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.mailo-ai-translate-control>button:hover:not(:disabled){transform:translateY(-2px);border-color:#ad9fcf;background:#fff}
+.mailo-ai-translate-control>button:disabled{opacity:.48;cursor:not-allowed}
+.mailo-ai-translate-control>button svg{flex:0 0 auto;margin-top:1px}
+.mailo-ai-translate-control>button span{display:grid;gap:4px;min-width:0}
+.mailo-ai-translate-control>button strong{color:#2b243b;font-size:10px;font-weight:750}
+.mailo-ai-translate-control>button small{color:#878391;font-size:9px;line-height:1.35}
+.mailo-ai-risk{display:inline-flex;align-items:center;width:max-content;max-width:100%;margin:2px 0 9px;padding:5px 8px;border:1px solid #e5dfef;border-radius:999px;background:#f5f1fb;color:#58417f;font-size:9px;font-weight:800;letter-spacing:.04em}
+.mailo-ai-risk[data-risk="high"]{border-color:#efc9c4;background:#fff1ef;color:#a33f36}
+.mailo-ai-risk[data-risk="suspicious"]{border-color:#ead9b6;background:#fff8e9;color:#8b6422}
+html[data-theme="dark"] .mailo-ai-translate-control>input{border-color:rgba(169,154,203,.18);background:rgba(18,11,34,.78);color:#e2dced}
+html[data-theme="dark"] .mailo-ai-translate-control>button{border-color:rgba(169,154,203,.15);background:rgba(18,11,34,.78);color:#9079c5}
+html[data-theme="dark"] .mailo-ai-translate-control>button strong{color:#d8d2e7}
+html[data-theme="dark"] .mailo-ai-risk{border-color:rgba(169,154,203,.2);background:rgba(55,40,83,.42);color:#c6b5e8}
+@media(max-width:560px){.mailo-ai-translate-control>button{min-height:58px;padding:9px;gap:7px}.mailo-ai-translate-control>button strong{font-size:9px}.mailo-ai-translate-control>button small{font-size:8px}}
