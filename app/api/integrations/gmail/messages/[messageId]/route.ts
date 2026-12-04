@@ -5,7 +5,8 @@ import { getGoogleAccessToken, GoogleReauthorizationRequired } from "@/lib/email
 
 type GmailPart = {
   mimeType?: string;
-  body?: { data?: string };
+  body?: { data?: string; attachmentId?: string; size?: number };
+  headers?: Array<{ name: string; value: string }>;
   parts?: GmailPart[];
 };
 type GmailFullMessage = {
@@ -29,6 +30,30 @@ function collectBodies(part?: GmailPart, result = { html: "", text: "" }) {
   if (part.mimeType === "text/plain" && decoded && !result.text) result.text = decoded;
   for (const child of part.parts ?? []) collectBodies(child, result);
   return result;
+}
+
+function collectInlineImages(part: GmailPart | undefined, messageId: string, result: Record<string, string> = {}) {
+  if (!part) return result;
+  const contentId = part.headers?.find((item) => item.name.toLowerCase() === "content-id")?.value
+    ?.replace(/^<|>$/g, "").trim();
+  if (contentId && part.body?.attachmentId && /^image\//i.test(part.mimeType ?? "")) {
+    result[contentId] = `/api/integrations/gmail/messages/${encodeURIComponent(messageId)}/attachments?attachmentId=${encodeURIComponent(part.body.attachmentId)}`;
+  }
+  for (const child of part.parts ?? []) collectInlineImages(child, messageId, result);
+  return result;
+}
+
+function prepareEmailHtml(html: string, images: Record<string, string>) {
+  let safe = html
+    .replace(/<\s*(script|form|object|embed|iframe)[^>]*>[\s\S]*?<\/\s*\1\s*>/gi, "")
+    .replace(/\s(on[a-z]+)\s*=\s*(["']).*?\2/gi, "")
+    .replace(/\s(on[a-z]+)\s*=\s*[^\s>]+/gi, "")
+    .replace(/(href|src)\s*=\s*(["'])\s*javascript:[\s\S]*?\2/gi, '$1="#"');
+  for (const [contentId, url] of Object.entries(images)) {
+    const escaped = contentId.replace(/[.*+?^${}()|[\]\\]/g, "\\function headerValue(headers: Array<{ name: string; value: string }> = [], name: string) {");
+    safe = safe.replace(new RegExp(`(src\\s*=\\s*["'])cid:${escaped}(["'])`, "gi"), `$1${url}$2`);
+  }
+  return safe;
 }
 
 function headerValue(headers: Array<{ name: string; value: string }> = [], name: string) {
@@ -73,13 +98,14 @@ export async function GET(_request: Request, context: { params: Promise<{ messag
     const full = await response.json() as GmailFullMessage;
     const headers = full.payload?.headers ?? [];
     const bodies = collectBodies(full.payload);
+    const inlineImages = collectInlineImages(full.payload, messageId);
     return NextResponse.json({
       id: full.id,
       from: headerValue(headers, "From"),
       to: headerValue(headers, "To"),
       cc: headerValue(headers, "Cc"),
       date: headerValue(headers, "Date"),
-      bodyHtml: bodies.html,
+      bodyHtml: prepareEmailHtml(bodies.html, inlineImages),
       bodyText: bodies.text || bodies.html.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;/gi, "'").replace(/\s+/g, " ").trim(),
     });
   } catch (error) {
