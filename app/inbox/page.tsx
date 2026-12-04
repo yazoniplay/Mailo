@@ -36,7 +36,7 @@ type MessageDetail = { id: string; from: string; to: string; cc: string; date: s
 type AiAnalysis = { summary: string; priority: "low" | "normal" | "high"; action_items: string[]; key_points: string[]; reply_needed: boolean };
 
 function secureEmailHtml(html: string) {
-  const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: https:; style-src 'unsafe-inline'; font-src data: https:; object-src 'none'; frame-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'"><style>html,body{max-width:100%;overflow-x:auto}body{margin:0;padding:18px;box-sizing:border-box;font:14px/1.65 Arial,sans-serif;color:#202824}img{max-width:100%!important;height:auto!important}table{max-width:100%!important}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>`;
+  const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: https:; style-src 'unsafe-inline'; font-src data: https:; object-src 'none'; frame-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'"><style>html,body{max-width:100%;overflow-x:auto}body{margin:0;padding:18px;box-sizing:border-box;font:14px/1.65 Arial,sans-serif;color:#28243b}img{max-width:100%!important;height:auto!important}table{max-width:100%!important}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>`;
   if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (head) => head + policy);
   return `<!doctype html><html><head>${policy}<meta name="viewport" content="width=device-width,initial-scale=1"></head><body>${html}</body></html>`;
 }
