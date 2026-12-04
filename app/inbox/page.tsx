@@ -191,7 +191,7 @@ export default function InboxPage() {
           aiTriagedAt: item.ai_triaged_at ?? null
         };
       });
-      setMessages(next); setAccount(data.account ?? "Gmail connected");
+      setMessages(next); setAccount(data.account ?? "Your mailbox");
       setLastSyncedAt(data.lastSyncedAt ?? null);
       const pendingTriage = next.filter((message) => !message.aiTriagedAt && message.labels.includes("INBOX") && !message.labels.includes("SENT"));
       if (pendingTriage.length) {
