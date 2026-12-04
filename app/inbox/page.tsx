@@ -335,7 +335,7 @@ export default function InboxPage() {
         <div className="rail-brand-row">
           <a href="/inbox" className="mailo-brand" aria-label="Mailo inbox"><MailoMark size={34} /><span>mailo<span>.</span></span></a>
           <button className="rail-collapse" onClick={() => setSidebarCollapsed((value) => !value)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}>
-            {sidebarCollapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+            <PanelLeftOpen className="rail-expand-icon" size={17} /><PanelLeftClose className="rail-collapse-icon" size={17} />
           </button>
         </div>
         <button className="rail-compose" onClick={() => setComposeOpen(true)} aria-label="Compose new email"><Plus size={18} /><span>Compose</span></button>
