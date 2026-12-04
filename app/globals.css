@@ -1888,20 +1888,20 @@ html[data-theme="dark"] .mailo-rail {
 @media (min-width: 1101px) and (max-width: 1449px) {
   .mailo-command,
   .mailo-command:not(.sidebar-collapsed) {
-    grid-template-columns: 220px minmax(280px, .82fr) minmax(480px, 1.28fr) !important;
+    grid-template-columns: 220px minmax(280px, .90fr) minmax(480px, 1.16fr) !important;
   }
   .mailo-command.sidebar-collapsed {
-    grid-template-columns: 76px minmax(280px, .82fr) minmax(480px, 1.28fr) !important;
+    grid-template-columns: 76px minmax(280px, .90fr) minmax(480px, 1.16fr) !important;
   }
   .mailo-context { display: flex !important; }
 }
 @media (min-width: 1450px) {
   .mailo-command,
   .mailo-command:not(.sidebar-collapsed) {
-    grid-template-columns: 248px minmax(330px, .82fr) minmax(650px, 1.38fr) !important;
+    grid-template-columns: 248px minmax(330px, .90fr) minmax(620px, 1.22fr) !important;
   }
   .mailo-command.sidebar-collapsed {
-    grid-template-columns: 76px minmax(330px, .82fr) minmax(650px, 1.38fr) !important;
+    grid-template-columns: 76px minmax(330px, .90fr) minmax(620px, 1.22fr) !important;
   }
   .mailo-context { display: flex !important; }
 }
