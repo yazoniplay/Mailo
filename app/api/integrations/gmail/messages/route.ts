@@ -19,6 +19,8 @@ export async function GET() {
     return NextResponse.json({ connected: false, messages: [] });
   }
 
+  const { data: preferences } = await admin.from("user_preferences").select("ai_processing_enabled").eq("user_id", user.id).maybeSingle();
+
   const { data: messages, error } = await admin.from("email_messages")
     .select("provider_message_id,from_address,subject,snippet,received_at,is_read,is_starred,labels,ai_priority,ai_reply_needed,ai_action_needed,ai_triage_summary,ai_triaged_at")
     .eq("user_id", user.id).eq("account_id", account.id)
@@ -31,6 +33,7 @@ export async function GET() {
     account: account.email_address,
     connectionStatus: account.connection_status,
     canWrite: account.granted_scopes.includes(GMAIL_MODIFY_SCOPE),
+    aiProcessingEnabled: Boolean(preferences?.ai_processing_enabled),
     lastSyncedAt: account.last_synced_at,
     messages: messages ?? [],
   });
