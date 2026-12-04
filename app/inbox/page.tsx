@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import {
   Archive, Check, ChevronDown, ChevronRight, ClipboardCheck, Command, Copy, Inbox,
   Mail, Menu, Plus, RefreshCw, Search, Send, Settings2, ShieldCheck, Star, Clock3,
-  CircleCheck, CircleAlert, CircleHelp, ListTodo, X, Trash2, PanelLeftClose, PanelLeftOpen, MailOpen
+  CircleCheck, CircleAlert, CircleHelp, ListTodo, X, Trash2, PanelLeftClose, PanelLeftOpen, MailOpen, Sparkles
 } from "lucide-react";
 import ThemeToggle from "@/components/theme-toggle";
 import MailoMark from "@/components/mailo-mark";
@@ -26,9 +26,10 @@ type Message = {
 };
 type LocalTask = { id: string; title: string; sender: string; sourceId: string; done: boolean };
 type MessageDetail = { id: string; from: string; to: string; cc: string; date: string; bodyHtml: string; bodyText: string };
+type AiAnalysis = { summary: string; priority: "low" | "normal" | "high"; action_items: string[]; key_points: string[]; reply_needed: boolean };
 
 function secureEmailHtml(html: string) {
-  const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: cid:; style-src 'unsafe-inline'; font-src data:; form-action 'none'; base-uri 'none'">`;
+  const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: https:; style-src 'unsafe-inline'; font-src data: https:; object-src 'none'; frame-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">`;
   if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (head) => head + policy);
   return `<!doctype html><html><head>${policy}<meta name="viewport" content="width=device-width,initial-scale=1"></head><body>${html}</body></html>`;
 }
@@ -125,6 +126,9 @@ export default function InboxPage() {
   const [messageDetailLoading, setMessageDetailLoading] = useState(false);
   const [showSnippets, setShowSnippets] = useState(true);
   const [compactDensity, setCompactDensity] = useState(false);
+  const [aiAnalysis, setAiAnalysis] = useState<AiAnalysis | null>(null);
+  const [aiBusy, setAiBusy] = useState<"analyze" | "draft_reply" | null>(null);
+  const [aiError, setAiError] = useState("");
 
   const loadMessages = useCallback(async (runSync = false) => {
     setError("");
@@ -199,6 +203,8 @@ export default function InboxPage() {
   const selectedSignals = selected ? getSignals(selected) : [];
   const openTasks = tasks.filter((task) => !task.done);
   useEffect(() => {
+    setAiAnalysis(null);
+    setAiError("");
     if (!selectedId) { setMessageDetail(null); return; }
     let current = true;
     setMessageDetail(null);
@@ -329,6 +335,32 @@ export default function InboxPage() {
     setComposeOpen(true);
   }
 
+  async function runAi(action: "analyze" | "draft_reply") {
+    if (!selected || !accountId) return;
+    setAiBusy(action);
+    setAiError("");
+    try {
+      const response = await fetch("/api/ai/email", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ accountId, messageId: selected.id, action }),
+      });
+      const result = await response.json() as AiAnalysis & { draft?: string; error?: string };
+      if (!response.ok) throw new Error(result.error || "Mailo AI could not process this email.");
+      if (action === "draft_reply") {
+        setComposeTo(selected.email);
+        setComposeSubject(selected.subject.toLowerCase().startsWith("re:") ? selected.subject : "Re: " + selected.subject);
+        setComposeBody(result.draft || "");
+        setComposeOpen(true);
+        notify("AI reply draft is ready. Review it before sending.");
+      } else {
+        setAiAnalysis(result);
+      }
+    } catch (error) {
+      setAiError(error instanceof Error ? error.message : "Mailo AI could not process this email.");
+    } finally { setAiBusy(null); }
+  }
+
   return (
     <main className={["mailo-command", sidebarCollapsed ? "sidebar-collapsed" : "", compactDensity ? "density-compact" : ""].filter(Boolean).join(" ")}>
       <aside className={["mailo-rail", sidebarCollapsed ? "is-collapsed" : "", mobileNavOpen ? "rail-open" : ""].filter(Boolean).join(" ")}>
@@ -420,7 +452,21 @@ export default function InboxPage() {
               <div className="reader-toolbar"><span className="context-section-label">FULL MESSAGE</span><button onClick={() => setSelectedId(selected.id)} title="Reload message"><RefreshCw size={13} /></button></div>
               {messageDetail && <div className="reader-meta"><span><b>To</b> {messageDetail.to || "Not provided"}</span>{messageDetail.cc && <span><b>Cc</b> {messageDetail.cc}</span>}<span>{messageDetail.date || new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(selected.receivedAt))}</span></div>}
               {messageDetailLoading ? <div className="reader-loading"><RefreshCw size={17} className="spin" /> Loading full message…</div> : messageDetail ? <div className="full-message-reader">{messageDetail.bodyHtml ? <iframe title={"Full email: " + selected.subject} sandbox="" referrerPolicy="no-referrer" srcDoc={secureEmailHtml(messageDetail.bodyHtml)} /> : <pre>{messageDetail.bodyText || "This message has no readable text body."}</pre>}</div> : <div className="reader-error"><Mail size={17} /><span>Full message could not be loaded. Check your Gmail connection and try again.</span><button onClick={() => setSelectedId(selected.id)}>Retry</button></div>}
-              <section className="intelligence-card"><div className="intelligence-heading"><span><ShieldCheck size={14} /> PREVIEW SIGNALS</span><small>Rule-based · Not AI-generated</small></div>{selectedSignals.length ? <div className="signal-list">{selectedSignals.map((signal) => <span key={signal}>{signal}</span>)}</div> : <p>No matching action or urgency keywords were found in the available preview. The full email may contain additional context.</p>}<div className="next-step"><strong>Suggested next step</strong><p>{suggestedNextStep(selected, selectedSignals)}</p></div></section>
+              <section className="intelligence-card">
+                 <div className="intelligence-heading"><span><Sparkles size={14} /> MAILO AI</span><small>AI processing is opt-in</small></div>
+                 <div className="ai-actions">
+                   <button onClick={() => void runAi("analyze")} disabled={Boolean(aiBusy) || !accountId}>{aiBusy === "analyze" ? <RefreshCw size={13} className="spin" /> : <Sparkles size={13} />} {aiBusy === "analyze" ? "Analyzing…" : "Analyze email"}</button>
+                   <button onClick={() => void runAi("draft_reply")} disabled={Boolean(aiBusy) || !accountId || !canWrite}>{aiBusy === "draft_reply" ? <RefreshCw size={13} className="spin" /> : <Mail size={13} />} Draft reply</button>
+                 </div>
+                 {aiError && <p className="ai-error" role="alert">{aiError}</p>}
+                 {aiAnalysis ? <div className="ai-analysis">
+                   <div className="ai-priority"><strong>Priority</strong><span data-priority={aiAnalysis.priority}>{aiAnalysis.priority}</span><small>{aiAnalysis.reply_needed ? "Reply likely needed" : "No reply clearly required"}</small></div>
+                   <p className="ai-summary">{aiAnalysis.summary}</p>
+                   {aiAnalysis.key_points.length > 0 && <div><strong>Key points</strong><ul>{aiAnalysis.key_points.map((point, index) => <li key={index}>{point}</li>)}</ul></div>}
+                   {aiAnalysis.action_items.length > 0 && <div><strong>Action items</strong><ul>{aiAnalysis.action_items.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
+                 </div> : <p>Get a concise summary, priority assessment and extracted action items. Enable AI processing in Account → Privacy to use these tools.</p>}
+                 <div className="next-step"><strong>Preview signals · Rules-based</strong><p>{selectedSignals.length ? selectedSignals.join(" · ") : suggestedNextStep(selected, selectedSignals)}</p></div>
+               </section>
               <div className="context-section-label context-label-spaced">MESSAGE DETAILS</div><div className="detail-row"><span>Sender</span><strong>{selected.email || selected.sender}</strong></div><div className="detail-row"><span>Status</span><strong>{selected.unread ? "Unread" : "Read in Gmail"}</strong></div><div className="detail-row"><span>Starred</span><strong>{selected.starred ? "Yes" : "No"}</strong></div>
               <div className="preview-limitation"><ShieldCheck size={15} /><span>Message content is fetched securely from Gmail when opened and is not stored in Mailo.</span></div>
             </div>
