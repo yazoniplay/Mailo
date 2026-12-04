@@ -37,7 +37,23 @@ export async function syncGmailAccount(admin: AdminClient, userId: string, accou
     headers: { authorization: `Bearer ${accessToken}` },
     cache: "no-store",
   });
-  if (!listResponse.ok) throw new Error("Gmail message listing failed.");
+  if (!listResponse.ok) {
+    const failure = await listResponse.json().catch(() => null) as {
+      error?: { message?: string; status?: string; errors?: { reason?: string }[] };
+    } | null;
+    const googleError = failure?.error;
+    const reason = googleError?.errors?.[0]?.reason ?? googleError?.status ?? "";
+    const detail = typeof googleError?.message === "string"
+      ? googleError.message.replace(/[\\r\\n\\t]+/g, " ").slice(0, 220)
+      : "Google did not provide an error description.";
+    if (listResponse.status === 401) {
+      throw new Error("Gmail authorization expired. Reconnect your Google account, then try syncing again.");
+    }
+    if (listResponse.status === 403 && /insufficientPermissions|ACCESS_TOKEN_SCOPE_INSUFFICIENT/i.test(reason + " " + detail)) {
+      throw new Error("Gmail access is missing the required permission. Reconnect Google and approve Mailo's Gmail access.");
+    }
+    throw new Error(`Gmail message listing failed (Google HTTP ${listResponse.status}${reason ? `, ${reason}` : ""}): ${detail}`);
+  }
   const list = await listResponse.json() as GmailList;
   const ids = (list.messages ?? []).slice(0, 50);
 
