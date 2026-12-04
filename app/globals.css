@@ -1974,3 +1974,33 @@ html[data-theme="dark"] .welcome-back-card{border-color:rgba(154,203,195,.15);ba
 .mailo-ask-thread{display:grid;gap:8px;max-height:300px;overflow:auto;padding:2px}.mailo-ask-message{max-width:92%;padding:9px 11px;border:1px solid #e5ece8;border-radius:10px;background:#fff}.mailo-ask-message.user{justify-self:end;background:#eef7f3;border-color:#dcece4}.mailo-ask-message>span{display:block;margin-bottom:4px;color:#789087;font-size:8px;font-weight:800;letter-spacing:.08em}.mailo-ask-message p{margin:0;color:#43584f;font-size:10px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 .mailo-ask-form{display:flex;gap:7px}.mailo-ask-form input{flex:1;min-width:0;height:37px;padding:0 11px;border:1px solid #dfe9e4;border-radius:9px;outline:none;background:#fff;color:#263b33;font:inherit;font-size:10px}.mailo-ask-form input:focus{border-color:#8bbdaf;box-shadow:0 0 0 3px rgba(76,151,128,.1)}.mailo-ask-form button{display:grid;place-items:center;width:38px;height:37px;border:0;border-radius:9px;background:#287b6a;color:#fff;cursor:pointer}.mailo-ask-form button:disabled{opacity:.45;cursor:not-allowed}
 html[data-theme="dark"] .mailo-ask{border-color:rgba(154,203,195,.15);background:rgba(8,24,29,.42)}html[data-theme="dark"] .mailo-ask-heading strong{color:#d7eae3}html[data-theme="dark"] .mailo-ask-heading small,html[data-theme="dark"] .mailo-ask-footnote{color:#91aaa1}html[data-theme="dark"] .mailo-ask-scope{border-color:rgba(154,203,195,.14);background:#142c2e}html[data-theme="dark"] .mailo-ask-scope button{color:#9bb2aa}html[data-theme="dark"] .mailo-ask-scope button.active{background:#294b43;color:#c1e6d8}html[data-theme="dark"] .mailo-ask-message{border-color:rgba(154,203,195,.13);background:#152e31}html[data-theme="dark"] .mailo-ask-message.user{background:#1d403a}html[data-theme="dark"] .mailo-ask-message p{color:#c4d8d0}html[data-theme="dark"] .mailo-ask-form input{border-color:rgba(154,203,195,.17);background:#10252a;color:#d9e8e2}
+
+/* Safe Markdown typography for every AI response surface. */
+.mailo-markdown{display:grid;gap:8px;min-width:0;color:inherit;font-size:inherit;line-height:1.68;overflow-wrap:anywhere}
+.mailo-markdown>p{margin:0;color:inherit;font:inherit;line-height:inherit;white-space:normal}
+.mailo-markdown h1,.mailo-markdown h2,.mailo-markdown h3,.mailo-markdown h4,.mailo-markdown h5,.mailo-markdown h6{margin:5px 0 0;color:var(--ink,#243b36);font-weight:750;line-height:1.3;letter-spacing:-.02em}
+.mailo-markdown h1{font-size:1.35em}.mailo-markdown h2{font-size:1.2em}.mailo-markdown h3{font-size:1.08em}.mailo-markdown h4,.mailo-markdown h5,.mailo-markdown h6{font-size:1em}
+.mailo-markdown ul,.mailo-markdown ol{display:grid;gap:5px;margin:0;padding-left:1.5em;color:inherit;font:inherit;line-height:1.6}
+.mailo-markdown li{padding-left:2px}.mailo-markdown li p{display:inline;margin:0}
+.mailo-markdown strong{color:var(--ink,#243b36);font-weight:750}
+.mailo-markdown em{font-style:italic}.mailo-markdown del{opacity:.7}
+.mailo-markdown a{color:var(--teal,#287b6a);text-decoration:underline;text-decoration-color:rgba(40,123,106,.35);text-underline-offset:2px}
+.mailo-markdown a:hover{text-decoration-color:currentColor}
+.mailo-markdown :not(pre)>code{padding:2px 5px;border:1px solid rgba(100,130,116,.2);border-radius:5px;background:rgba(112,145,128,.1);font: .92em ui-monospace,SFMono-Regular,Consolas,monospace}
+.mailo-markdown pre{max-width:100%;margin:0;padding:11px 12px;overflow:auto;border:1px solid var(--line,rgba(100,130,116,.2));border-radius:9px;background:var(--soft,#f3f7f4);color:var(--ink,#243b36);font: .9em/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre}
+.mailo-markdown pre code{font:inherit}
+.mailo-markdown blockquote{margin:0;padding:7px 11px;border-left:3px solid #78aa99;border-radius:0 7px 7px 0;background:rgba(112,145,128,.08)}
+.mailo-markdown hr{width:100%;border:0;border-top:1px solid var(--line,rgba(100,130,116,.2))}
+.mailo-ask-message .mailo-markdown{font-size:10px;line-height:1.65;color:#43584f}
+.mailo-ask-message .mailo-markdown>p{font-size:inherit;line-height:inherit}
+.mailo-ai-result .mailo-markdown,.welcome-back-result .mailo-markdown{font-size:inherit;line-height:inherit}
+.mailo-ai-result .mailo-markdown>p,.welcome-back-result .mailo-markdown>p{font-size:inherit;line-height:inherit}
+.mailo-ai-result-group li .mailo-markdown,.welcome-back-group li .mailo-markdown{display:inline;gap:0}
+.mailo-ai-result-group li .mailo-markdown>p,.welcome-back-group li .mailo-markdown>p{display:inline}
+.mailo-ai-summaries article .mailo-markdown{font-size:9px;line-height:1.5;color:#718079}
+html[data-theme="dark"] .mailo-markdown strong,html[data-theme="dark"] .mailo-markdown h1,html[data-theme="dark"] .mailo-markdown h2,html[data-theme="dark"] .mailo-markdown h3,html[data-theme="dark"] .mailo-markdown h4,html[data-theme="dark"] .mailo-markdown h5,html[data-theme="dark"] .mailo-markdown h6{color:#d5e9e3}
+html[data-theme="dark"] .mailo-markdown a{color:#91d6c6}
+html[data-theme="dark"] .mailo-markdown pre{border-color:rgba(154,203,195,.15);background:#10252a;color:#d9e8e2}
+html[data-theme="dark"] .mailo-markdown :not(pre)>code{border-color:rgba(154,203,195,.16);background:rgba(154,203,195,.1);color:#cde7dc}
+html[data-theme="dark"] .mailo-markdown blockquote{border-left-color:#5a9c88;background:rgba(154,203,195,.07)}
+html[data-theme="dark"] .mailo-ask-message .mailo-markdown{color:#c4d8d0}
