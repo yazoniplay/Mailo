@@ -185,6 +185,27 @@ export default function InboxPage() {
       });
       setMessages(next); setAccount(data.account ?? "Gmail connected");
       setLastSyncedAt(data.lastSyncedAt ?? null);
+      const pendingTriage = next.filter((message) => !message.aiTriagedAt && message.labels.includes("INBOX") && !message.labels.includes("SENT"));
+      if (pendingTriage.length) {
+        void (async () => {
+          for (let offset = 0; offset < pendingTriage.length; offset += 10) {
+            const batch = pendingTriage.slice(offset, offset + 10);
+            try {
+              const triageResponse = await fetch("/api/ai/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accountId: data.accountId, messageIds: batch.map((message) => message.id), action: "triage" }) });
+              if (triageResponse.status === 403 || triageResponse.status === 503) return;
+              if (!triageResponse.ok) continue;
+              const triageResult = await triageResponse.json() as { triaged?: { id: string; priority: "low" | "normal" | "high"; reply_needed: boolean; action_needed: boolean; summary: string; triaged_at: string }[] };
+              if (Array.isArray(triageResult.triaged)) {
+                const byId = new Map(triageResult.triaged.map((item) => [item.id, item]));
+                setMessages((current) => current.map((message) => {
+                  const item = byId.get(message.id);
+                  return item ? { ...message, aiPriority: item.priority, aiReplyNeeded: item.reply_needed, aiActionNeeded: item.action_needed, aiTriageSummary: item.summary, aiTriagedAt: item.triaged_at } : message;
+                }));
+              }
+            } catch { /* retry on next open or sync */ }
+          }
+        })();
+      }
       setSelectedId((current) => current && next.some((item) => item.id === current) ? current : next[0]?.id ?? null);
       setSelectedRows([]);
       return next;
