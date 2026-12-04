@@ -137,6 +137,11 @@ export default function InboxPage() {
   const [catchUpBusy, setCatchUpBusy] = useState(false);
   const [catchUpResult, setCatchUpResult] = useState<Record<string, unknown> | null>(null);
   const [catchUpError, setCatchUpError] = useState("");
+  const [askInput, setAskInput] = useState("");
+  const [askScope, setAskScope] = useState<"selected" | "inbox">("selected");
+  const [askBusy, setAskBusy] = useState(false);
+  const [askError, setAskError] = useState("");
+  const [askMessages, setAskMessages] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
 
   const loadMessages = useCallback(async (runSync = false) => {
     setError("");
@@ -224,6 +229,8 @@ export default function InboxPage() {
   useEffect(() => {
     setAiAnalysis(null);
     setAiError("");
+    setAskMessages([]);
+    setAskError("");
     if (!selectedId) { setMessageDetail(null); return; }
     let current = true;
     setMessageDetail(null);
@@ -417,6 +424,26 @@ export default function InboxPage() {
     finally { setAiRewriteBusy(false); }
   }
 
+  async function askMailo() {
+    const question = askInput.trim();
+    if (!question || !accountId || !selected || askBusy) return;
+    const ids = askScope === "selected" ? [selected.id] : visibleMessages.slice(0, 10).map((message) => message.id);
+    if (!ids.length) return;
+    setAskBusy(true);
+    setAskError("");
+    setAskMessages((current) => [...current, { role: "user", content: question }]);
+    setAskInput("");
+    try {
+      const response = await fetch("/api/ai/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accountId, messageIds: ids, action: "ask", question, scope: askScope }) });
+      const result = await response.json() as { answer?: string; error?: string };
+      if (!response.ok) throw new Error(result.error || "Mailo could not answer that question.");
+      if (typeof result.answer !== "string" || !result.answer.trim()) throw new Error("Mailo returned an empty answer. Try rephrasing the question.");
+      setAskMessages((current) => [...current, { role: "assistant", content: result.answer! }]);
+    } catch (error) {
+      setAskError(error instanceof Error ? error.message : "Mailo could not answer that question.");
+    } finally { setAskBusy(false); }
+  }
+
   async function runAi(action: "analyze" | "draft_reply") {
     if (!selected || !accountId) return;
     setAiBusy(action);
@@ -546,6 +573,22 @@ export default function InboxPage() {
                   <button onClick={() => selected && void runAi("draft_reply")} disabled={Boolean(aiBusy) || !selected || !accountId || !canWrite}>{aiBusy === "draft_reply" ? <RefreshCw size={15} className="spin" /> : <Mail size={15} />}<span><strong>Draft a reply</strong><small>Review before sending</small></span></button>
                 </div>
                 {aiError && <p className="mailo-ai-error" role="alert">{aiError}</p>}
+                <section className="mailo-ask" aria-label="Ask Mailo">
+                  <div className="mailo-ask-heading"><div><strong><Sparkles size={14} /> Ask Mailo</strong><small>Ask a question about this email or your inbox.</small></div>
+                    <div className="mailo-ask-scope" role="group" aria-label="Question context">
+                      <button type="button" className={askScope === "selected" ? "active" : ""} onClick={() => setAskScope("selected")}>This email</button>
+                      <button type="button" className={askScope === "inbox" ? "active" : ""} onClick={() => setAskScope("inbox")}>Inbox</button>
+                    </div>
+                  </div>
+                  {askMessages.length > 0 && <div className="mailo-ask-thread" aria-live="polite">{askMessages.map((message, index) => <article className={"mailo-ask-message " + message.role} key={index}><span>{message.role === "user" ? "YOU" : "MAILO"}</span><p>{message.content}</p></article>)}</div>}
+                  {askError && <p className="mailo-ai-error" role="alert">{askError}</p>}
+                  <form className="mailo-ask-form" onSubmit={(event) => { event.preventDefault(); void askMailo(); }}>
+                    <input value={askInput} onChange={(event) => setAskInput(event.target.value)} placeholder={askScope === "selected" ? "Ask about this email…" : "Ask about your inbox…"} aria-label="Ask Mailo a question" maxLength={700} />
+                    <button type="submit" disabled={!askInput.trim() || askBusy || !accountId || !selected || (askScope === "inbox" && !visibleMessages.length)} aria-label="Send question">{askBusy ? <RefreshCw size={15} className="spin" /> : <Send size={15} />}</button>
+                  </form>
+                  <small className="mailo-ask-footnote">{askScope === "selected" ? "Context: selected email" : "Context: up to 10 newest messages in this view"} · AI processing must be enabled in Privacy</small>
+                </section>
+
                 {aiWorkspaceResult && <div className="mailo-ai-result"><div className="mailo-ai-result-head"><strong>{String(aiWorkspaceResult.headline || "Mailo AI results")}</strong><button onClick={() => setAiWorkspaceResult(null)} aria-label="Dismiss AI results"><X size={14} /></button></div>
                   {typeof aiWorkspaceResult.summary === "string" && <p>{aiWorkspaceResult.summary}</p>}
                   {(["priority_items", "reply_items", "action_items", "key_points"] as const).map((key) => { const values = aiWorkspaceResult[key]; return Array.isArray(values) && values.length ? <div className="mailo-ai-result-group" key={key}><strong>{key === "priority_items" ? "Priority" : key === "reply_items" ? "Replies to consider" : key === "action_items" ? "Action items" : "Key points"}</strong><ul>{values.map((value, index) => <li key={index}>{String(value)}</li>)}</ul></div> : null; })}
