@@ -147,6 +147,9 @@ export default function InboxPage() {
   const [aiWorkspaceBusy, setAiWorkspaceBusy] = useState<"briefing" | "summarize" | null>(null);
   const [aiWorkspaceResult, setAiWorkspaceResult] = useState<Record<string, unknown> | null>(null);
   const [aiRewriteBusy, setAiRewriteBusy] = useState(false);
+  const [aiExtraBusy, setAiExtraBusy] = useState<"translate" | "security_check" | "extract_tasks" | null>(null);
+  const [aiExtraResult, setAiExtraResult] = useState<Record<string, unknown> | null>(null);
+  const [translateLanguage, setTranslateLanguage] = useState("Swedish");
   const [previousVisitAt, setPreviousVisitAt] = useState<string | null>(null);
   const [visitReady, setVisitReady] = useState(false);
   const [catchUpBusy, setCatchUpBusy] = useState(false);
@@ -430,6 +433,49 @@ export default function InboxPage() {
     finally { setAiWorkspaceBusy(null); }
   }
 
+  async function runExtraAi(action: "translate" | "security_check" | "extract_tasks") {
+    if (!selected || !accountId || aiExtraBusy) return;
+    setAiExtraBusy(action);
+    setAiExtraResult(null);
+    setAiError("");
+    try {
+      const response = await fetch("/api/ai/email", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          accountId,
+          messageId: selected.id,
+          action,
+          ...(action === "translate" ? { language: translateLanguage } : {})
+        })
+      });
+      const result = await response.json() as Record<string, unknown> & { error?: string };
+      if (!response.ok) throw new Error(result.error || "Mailo AI could not process this email.");
+      setAiExtraResult({ ...result, action });
+    } catch (error) {
+      setAiError(error instanceof Error ? error.message : "Mailo AI could not process this email.");
+    } finally {
+      setAiExtraBusy(null);
+    }
+  }
+
+  function addExtractedTasks() {
+    if (!selected || !Array.isArray(aiExtraResult?.tasks)) return;
+    const additions = (aiExtraResult.tasks as { title?: string; due_date?: string }[])
+      .filter((item) => typeof item.title === "string" && item.title.trim())
+      .map((item, index) => ({
+        id: `ai-extracted-${selected.id}-${index}`,
+        title: item.due_date ? `${item.title} · Due: ${item.due_date}` : item.title!,
+        sender: selected.sender,
+        sourceId: `${selected.id}:extracted:${index}`,
+        done: false
+      }))
+      .filter((task) => !tasks.some((existing) => existing.sourceId === task.sourceId));
+    if (!additions.length) { notify("These extracted tasks are already in your action queue."); return; }
+    setTasks((current) => [...current, ...additions]);
+    notify(`${additions.length} task${additions.length === 1 ? "" : "s"} added to your action queue.`);
+  }
+
   async function runCatchUp() {
     if (!accountId || catchUpBusy) return;
     setCatchUpBusy(true); setCatchUpError(""); setCatchUpResult(null);
@@ -629,6 +675,9 @@ export default function InboxPage() {
                   <button onClick={() => void runWorkspaceAi("summarize")} disabled={Boolean(aiWorkspaceBusy) || !accountId || !visibleMessages.length}>{aiWorkspaceBusy === "summarize" ? <RefreshCw size={15} className="spin" /> : <ClipboardCheck size={15} />}<span><strong>{selectedRows.length ? "Summarize selection" : "Summarize emails"}</strong><small>{selectedRows.length ? selectedRows.length + " selected" : "Key points across emails"}</small></span></button>
                   <button onClick={() => selected && void runAi("analyze")} disabled={Boolean(aiBusy) || !selected || !accountId}>{aiBusy === "analyze" ? <RefreshCw size={15} className="spin" /> : <ShieldCheck size={15} />}<span><strong>Analyze selected</strong><small>Priority, tasks and reply need</small></span></button>
                   <button onClick={() => selected && void runAi("draft_reply")} disabled={Boolean(aiBusy) || !selected || !accountId || !canWrite}>{aiBusy === "draft_reply" ? <RefreshCw size={15} className="spin" /> : <Mail size={15} />}<span><strong>Draft a reply</strong><small>Review before sending</small></span></button>
+                  <button onClick={() => void runExtraAi("security_check")} disabled={Boolean(aiExtraBusy) || !selected || !accountId}>{aiExtraBusy === "security_check" ? <RefreshCw size={15} className="spin" /> : <ShieldCheck size={15} />}<span><strong>Security check</strong><small>Inspect suspicious signals</small></span></button>
+                  <button onClick={() => void runExtraAi("extract_tasks")} disabled={Boolean(aiExtraBusy) || !selected || !accountId}>{aiExtraBusy === "extract_tasks" ? <RefreshCw size={15} className="spin" /> : <ListTodo size={15} />}<span><strong>Extract tasks</strong><small>Find concrete follow-ups</small></span></button>
+                  <div className="mailo-ai-translate-control"><input aria-label="Translation language" value={translateLanguage} onChange={(event) => setTranslateLanguage(event.target.value)} maxLength={60} /><button onClick={() => void runExtraAi("translate")} disabled={Boolean(aiExtraBusy) || !selected || !accountId || !translateLanguage.trim()}>{aiExtraBusy === "translate" ? <RefreshCw size={15} className="spin" /> : <Sparkles size={15} />}<span><strong>Translate email</strong><small>Translate into this language</small></span></button></div>
                 </div>
                 {aiError && <p className="mailo-ai-error" role="alert">{aiError}</p>}
 
@@ -637,6 +686,20 @@ export default function InboxPage() {
                   {typeof aiWorkspaceResult.summary === "string" && <MarkdownContent content={aiWorkspaceResult.summary} />}
                   {(["priority_items", "reply_items", "action_items", "key_points"] as const).map((key) => { const values = aiWorkspaceResult[key]; return Array.isArray(values) && values.length ? <div className="mailo-ai-result-group" key={key}><strong>{key === "priority_items" ? "Priority" : key === "reply_items" ? "Replies to consider" : key === "action_items" ? "Action items" : "Key points"}</strong><ul>{values.map((value, index) => <li key={index}><MarkdownContent content={String(value)} /></li>)}</ul></div> : null; })}
                   {Array.isArray(aiWorkspaceResult.message_summaries) && <div className="mailo-ai-summaries">{(aiWorkspaceResult.message_summaries as {subject?: string;summary?: string;priority?: string}[]).map((item,index)=><article key={index}><span data-priority={item.priority || "normal"}>{item.priority || "normal"}</span><strong>{item.subject}</strong><MarkdownContent content={item.summary || ""} /></article>)}</div>}
+                </div>}
+                {aiExtraResult && <div className="mailo-ai-result">
+                  <div className="mailo-ai-result-head"><strong>{aiExtraResult.action === "security_check" ? "Email security assessment" : aiExtraResult.action === "translate" ? `Translation · ${String(aiExtraResult.language || translateLanguage)}` : "Extracted action items"}</strong><button onClick={() => setAiExtraResult(null)} aria-label="Dismiss AI result"><X size={14} /></button></div>
+                  {aiExtraResult.action === "security_check" && <>
+                    <span className="mailo-ai-risk" data-risk={String(aiExtraResult.risk || "unknown")}>{String(aiExtraResult.risk || "Uncertain").toUpperCase()} RISK · {String(aiExtraResult.confidence || "low")} confidence</span>
+                    <MarkdownContent content={String(aiExtraResult.summary || "")} />
+                    {Array.isArray(aiExtraResult.indicators) && aiExtraResult.indicators.length > 0 && <div className="mailo-ai-result-group"><strong>Observed indicators</strong><ul>{aiExtraResult.indicators.map((item, index) => <li key={index}><MarkdownContent content={String(item)} /></li>)}</ul></div>}
+                    <div className="mailo-ai-result-group"><strong>Safer next step</strong><p>{String(aiExtraResult.recommended_action || "")}</p></div>
+                    <small>AI assessment only. Mailo cannot verify sender identity, inspect destinations or confirm whether a message is malicious.</small>
+                  </>}
+                  {aiExtraResult.action === "translate" && <><MarkdownContent content={String(aiExtraResult.translation || "")} />{typeof aiExtraResult.notes === "string" && aiExtraResult.notes && <small>{aiExtraResult.notes}</small>}</>}
+                  {aiExtraResult.action === "extract_tasks" && <>
+                    {Array.isArray(aiExtraResult.tasks) && aiExtraResult.tasks.length > 0 ? <><div className="mailo-ai-result-group"><ul>{(aiExtraResult.tasks as {title?: string; detail?: string; due_date?: string}[]).map((item,index)=><li key={index}><strong>{item.title}</strong>{item.detail && <p>{item.detail}</p>}{item.due_date && <small>Due: {item.due_date}</small>}</li>)}</ul></div><button className="mailo-ai-add" onClick={addExtractedTasks}><Plus size={13}/> Add tasks to action queue</button></> : <p>No concrete follow-up tasks were found in this email.</p>}
+                  </>}
                 </div>}
                 {aiAnalysis && <div className="mailo-ai-result"><div className="mailo-ai-result-head"><strong>Selected email analysis · {aiAnalysis.priority} priority</strong><button onClick={() => setAiAnalysis(null)} aria-label="Dismiss analysis"><X size={14} /></button></div><MarkdownContent content={aiAnalysis.summary} />
                   {aiAnalysis.key_points.length > 0 && <div className="mailo-ai-result-group"><strong>Key points</strong><ul>{aiAnalysis.key_points.map((item,index)=><li key={index}><MarkdownContent content={item} /></li>)}</ul></div>}
