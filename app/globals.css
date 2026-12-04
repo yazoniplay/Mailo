@@ -1230,3 +1230,88 @@ html[data-theme="dark"] .settings-summary-card p,html[data-theme="dark"] .settin
 html[data-theme="dark"] .settings-page-heading p{color:#9aafaa}
 html[data-theme="dark"] .settings-footer{color:#849b95}
 @media(prefers-reduced-motion:reduce){.mailo-rail,.rail-link,.rail-compose,.theme-toggle,.settings-card{transition:none!important}}
+
+
+/* Desktop layout hardening + deliberate interaction motion */
+.mailo-command,
+.mailo-command>*,
+.mailo-feed,
+.mailo-context,
+.feed-header,
+.feed-scroll{min-width:0}
+.mailo-command{transition:grid-template-columns .28s cubic-bezier(.2,.7,.25,1),background-color .2s ease}
+.mailo-command:not(.sidebar-collapsed){grid-template-columns:minmax(0,250px) minmax(0,1.55fr) minmax(280px,.95fr)}
+.mailo-command.sidebar-collapsed{grid-template-columns:76px minmax(0,1.55fr) minmax(280px,.95fr)}
+.mailo-feed,.mailo-context{min-width:0}
+.feed-heading-line{min-width:0;flex-wrap:wrap}
+.feed-breadcrumb{min-width:0}
+.feed-header-actions{min-width:0;flex-wrap:wrap;justify-content:flex-end}
+.command-search{min-width:0}
+.feed-toolbar{min-width:0;flex-wrap:wrap}
+.toolbar-right{min-width:0;flex-wrap:wrap}
+.feed-message{grid-template-columns:16px minmax(0,1fr) 16px;min-width:0}
+.feed-message-main,.feed-message-copy,.feed-message-meta{min-width:0}
+.feed-message-meta time{white-space:nowrap}
+.feed-message-subject{min-width:0}
+.context-footer{grid-template-columns:repeat(2,minmax(0,1fr))}
+.context-footer button,.context-footer a{min-width:0}
+.mailo-command.sidebar-collapsed .mailo-rail{align-items:center;padding-right:9px;padding-left:9px}
+.mailo-command.sidebar-collapsed .rail-brand-row{justify-content:center}
+.mailo-command.sidebar-collapsed .mailo-brand>span,
+.mailo-command.sidebar-collapsed .rail-caption,
+.mailo-command.sidebar-collapsed .rail-link-label,
+.mailo-command.sidebar-collapsed .rail-compose>span,
+.mailo-command.sidebar-collapsed .readonly-pill{display:none}
+.mailo-command.sidebar-collapsed .rail-link,
+.mailo-command.sidebar-collapsed .rail-compose{justify-content:center;padding-right:0;padding-left:0}
+.mailo-command.sidebar-collapsed .rail-group{align-items:center}
+.mailo-command.sidebar-collapsed .rail-collapse{margin-top:5px}
+.rail-link,.toolbar-right button,.feed-icon-button,.sync-button,.context-footer button,.context-footer a{transition:background-color .18s ease,color .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease}
+.rail-link:hover,.toolbar-right button:not(:disabled):hover,.feed-icon-button:hover,.context-footer button:not(:disabled):hover,.context-footer a:hover{transform:translateY(-1px)}
+.sync-button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 5px 14px rgba(27,72,57,.09)}
+.feed-message{animation:mailo-row-enter .34s cubic-bezier(.2,.7,.25,1) both;transition:background-color .18s ease,border-color .18s ease,transform .18s ease}
+.feed-message:hover{transform:translateX(2px)}
+.feed-message:nth-child(1){animation-delay:.025s}
+.feed-message:nth-child(2){animation-delay:.05s}
+.feed-message:nth-child(3){animation-delay:.075s}
+.feed-message:nth-child(4){animation-delay:.1s}
+.feed-message:nth-child(5){animation-delay:.125s}
+.feed-message:nth-child(6){animation-delay:.15s}
+.feed-message:nth-child(7){animation-delay:.175s}
+.feed-message:nth-child(8){animation-delay:.2s}
+.mailo-rail{animation:mailo-panel-enter .38s cubic-bezier(.2,.7,.25,1) both}
+.mailo-feed{animation:mailo-panel-enter .42s cubic-bezier(.2,.7,.25,1) .035s both}
+.mailo-context{animation:mailo-panel-enter .46s cubic-bezier(.2,.7,.25,1) .07s both}
+@keyframes mailo-row-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes mailo-panel-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:1200px) and (min-width:601px){
+  .mailo-command:not(.sidebar-collapsed){grid-template-columns:220px minmax(0,1fr)}
+  .mailo-command.sidebar-collapsed{grid-template-columns:76px minmax(0,1fr)}
+  .mailo-context{display:none}
+  .feed-header{padding-right:clamp(16px,2.4vw,25px);padding-left:clamp(16px,2.4vw,25px)}
+  .feed-scroll{padding-right:clamp(16px,2.4vw,25px);padding-left:clamp(16px,2.4vw,25px)}
+}
+@media(max-width:850px) and (min-width:601px){
+  .mailo-command:not(.sidebar-collapsed){grid-template-columns:200px minmax(0,1fr)}
+  .mailo-command.sidebar-collapsed{grid-template-columns:68px minmax(0,1fr)}
+  .feed-header{padding:16px}
+  .feed-scroll{padding:18px 16px}
+  .connection-indicator{display:none}
+}
+@media(max-width:600px){
+  .mailo-command{transition:none}
+  .mailo-feed{animation:none}
+  .mailo-rail{animation:none}
+  .mailo-context{animation:none}
+  .feed-header-actions{gap:7px}
+  .feed-breadcrumb{gap:6px}
+  .feed-toolbar{align-items:flex-start}
+  .toolbar-right{justify-content:flex-end}
+  .feed-message-meta{gap:6px}
+  .feed-message-meta time{font-size:8px}
+  .feed-message:hover{transform:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .mailo-command,.mailo-rail,.mailo-feed,.mailo-context,.feed-message{animation:none!important;transition:none!important}
+  .feed-message:hover,.rail-link:hover,.toolbar-right button:hover,.sync-button:hover{transform:none!important}
+}
