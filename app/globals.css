@@ -1735,137 +1735,35 @@ html:not([data-theme="dark"]) .rail-collapse{color:#72857c!important}
 }
 
 
-/* Performance pass: keep the workspace responsive on ordinary laptops. */
-@media (min-width:851px) {
-  .mailo-command,
-  .mailo-command.sidebar-collapsed {
-    transition:none!important;
-  }
-  .mailo-command.sidebar-collapsed {
-    grid-template-columns:54px minmax(0,1.48fr) minmax(300px,.98fr)!important;
-  }
-  .mailo-command.sidebar-collapsed .mailo-rail {
-    position:relative!important;
-    z-index:60!important;
-    width:248px!important;
-    min-width:248px!important;
-    margin-right:-194px!important;
-    transform:translateX(-194px)!important;
-    overflow:visible!important;
-    padding:18px 14px 15px!important;
-    box-shadow:3px 8px 24px rgba(19,54,49,.10)!important;
-    transition:transform .16s ease!important;
-    animation:none!important;
-  }
-  .mailo-command.sidebar-collapsed .mailo-rail:hover,
-  .mailo-command.sidebar-collapsed .mailo-rail:focus-within {
-    transform:translateX(0)!important;
-  }
-  .mailo-command.sidebar-collapsed .rail-brand-row {
-    justify-content:flex-end!important;
-    flex-direction:row!important;
-    min-height:42px!important;
-    margin:0 0 25px!important;
-    padding:0 2px!important;
-  }
-  .mailo-command.sidebar-collapsed .rail-collapse {
-    flex:0 0 38px!important;
-    width:38px!important;
-    height:38px!important;
-    transform:none!important;
-  }
-  .mailo-command.sidebar-collapsed .rail-expand-icon {display:block!important}
-  .mailo-command.sidebar-collapsed .rail-collapse-icon {display:none!important}
-  .mailo-command.sidebar-collapsed .mailo-rail:hover .rail-expand-icon,
-  .mailo-command.sidebar-collapsed .mailo-rail:focus-within .rail-expand-icon {display:none!important}
-  .mailo-command.sidebar-collapsed .mailo-rail:hover .rail-collapse-icon,
-  .mailo-command.sidebar-collapsed .mailo-rail:focus-within .rail-collapse-icon {display:block!important}
-  .mailo-command.sidebar-collapsed .mailo-brand,
-  .mailo-command.sidebar-collapsed .rail-compose,
-  .mailo-command.sidebar-collapsed .rail-group,
-  .mailo-command.sidebar-collapsed .rail-divider,
-  .mailo-command.sidebar-collapsed .rail-spacer,
-  .mailo-command.sidebar-collapsed .readonly-pill {display:none!important}
-  .mailo-command.sidebar-collapsed .mailo-rail:hover .mailo-brand,
-  .mailo-command.sidebar-collapsed .mailo-rail:hover .rail-compose,
-  .mailo-command.sidebar-collapsed .mailo-rail:hover .rail-group,
-  .mailo-command.sidebar-collapsed .mailo-rail:hover .rail-divider,
-  .mailo-command.sidebar-collapsed .mailo-rail:hover .rail-spacer,
-  .mailo-command.sidebar-collapsed .mailo-rail:hover .readonly-pill,
-  .mailo-command.sidebar-collapsed .mailo-rail:focus-within .mailo-brand,
-  .mailo-command.sidebar-collapsed .mailo-rail:focus-within .rail-compose,
-  .mailo-command.sidebar-collapsed .mailo-rail:focus-within .rail-group,
-  .mailo-command.sidebar-collapsed .mailo-rail:focus-within .rail-divider,
-  .mailo-command.sidebar-collapsed .mailo-rail:focus-within .rail-spacer,
-  .mailo-command.sidebar-collapsed .mailo-rail:focus-within .readonly-pill {display:flex!important}
-  .mailo-command.sidebar-collapsed .mailo-rail:hover .rail-caption,
-  .mailo-command.sidebar-collapsed .mailo-rail:hover .rail-link-label,
-  .mailo-command.sidebar-collapsed .mailo-rail:hover .rail-compose>span,
-  .mailo-command.sidebar-collapsed .mailo-rail:focus-within .rail-caption,
-  .mailo-command.sidebar-collapsed .mailo-rail:focus-within .rail-link-label,
-  .mailo-command.sidebar-collapsed .mailo-rail:focus-within .rail-compose>span {display:block!important}
-  .mailo-command.sidebar-collapsed .mailo-rail:hover .rail-brand>span,
-  .mailo-command.sidebar-collapsed .mailo-rail:focus-within .rail-brand>span {display:inline!important}
-  .mailo-command.sidebar-collapsed .mailo-rail:hover .rail-link,
-  .mailo-command.sidebar-collapsed .mailo-rail:focus-within .rail-link {
-    justify-content:flex-start!important;
-    width:100%!important;
-    height:42px!important;
-    padding:0 12px!important;
-  }
-  .mailo-command.sidebar-collapsed .mailo-rail:hover .rail-group,
-  .mailo-command.sidebar-collapsed .mailo-rail:focus-within .rail-group {align-items:stretch!important}
-  .mailo-command.sidebar-collapsed .mailo-rail:hover .rail-bottom,
-  .mailo-command.sidebar-collapsed .mailo-rail:focus-within .rail-bottom {align-items:stretch!important}
-  .mailo-command.sidebar-collapsed .mailo-rail:hover .rail-bottom .theme-toggle,
-  .mailo-command.sidebar-collapsed .mailo-rail:focus-within .rail-bottom .theme-toggle {justify-content:flex-start!important;width:100%!important;padding:0 12px!important}
-  .mailo-command.sidebar-collapsed .mailo-rail:hover .rail-bottom .rail-avatar,
-  .mailo-command.sidebar-collapsed .mailo-rail:focus-within .rail-bottom .rail-avatar {align-self:flex-start!important}
-  .mailo-command.sidebar-collapsed .mailo-rail:hover .rail-link i,
-  .mailo-command.sidebar-collapsed .mailo-rail:focus-within .rail-link i {position:static!important;min-width:21px!important;height:20px!important;margin-left:auto!important}
+
+/* Keep the sidebar persistent; collapsed means a visible icon rail, never hover-to-reveal. */
+.mailo-command {transition:none!important}
+.mailo-command.sidebar-collapsed {
+  grid-template-columns:74px minmax(0,1.48fr) minmax(300px,.98fr)!important;
 }
-.rail-expand-icon,.rail-collapse-icon {display:none}
+.mailo-command.sidebar-collapsed .mailo-rail {
+  position:relative!important;
+  width:74px!important;
+  min-width:74px!important;
+  margin:0!important;
+  transform:none!important;
+  overflow:visible!important;
+  transition:width .16s ease!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.mailo-command.sidebar-collapsed .rail-expand-icon {display:block!important}
+.mailo-command.sidebar-collapsed .rail-collapse-icon {display:none!important}
+.mailo-command:not(.sidebar-collapsed) .rail-expand-icon {display:none!important}
+.mailo-command:not(.sidebar-collapsed) .rail-collapse-icon {display:block!important}
 .mailo-rail,.mailo-feed,.mailo-context,.feed-header {
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
-.mailo-rail,.mailo-feed,.mailo-context {
-  animation:none!important;
-  box-shadow:0 5px 20px rgba(22,55,48,.045)!important;
-}
-.mailo-rail {
-  transition:background-color .14s ease,border-color .14s ease,transform .16s ease!important;
-}
-.mailo-feed,.mailo-context {background:#fff!important}
-.feed-header {background:#fff!important}
-.feed-message {
-  animation:none!important;
-  transition:background-color .12s ease,border-color .12s ease!important;
-}
+.mailo-rail,.mailo-feed,.mailo-context {animation:none!important}
+.feed-message {animation:none!important;transition:background-color .12s ease,border-color .12s ease!important}
 .feed-message:hover {transform:none!important}
-.rail-link {
-  animation:none!important;
-  transition:background-color .12s ease,color .12s ease,border-color .12s ease!important;
-}
+.rail-link {animation:none!important;transition:background-color .12s ease,color .12s ease,border-color .12s ease!important}
 .rail-link:hover {transform:none!important}
-.rail-link svg {transition:none!important}
-.rail-compose {transition:background-color .12s ease,box-shadow .12s ease!important}
+.rail-link svg,.rail-compose:before {transition:none!important}
 .rail-compose:before {display:none!important}
-
-
-/* Correct the icon-only reveal rail and restore the full controls on hover. */
-.mailo-command:not(.sidebar-collapsed) .rail-collapse-icon {display:block!important}
-@media (min-width:851px) {
-  .mailo-command.sidebar-collapsed .mailo-rail:hover .rail-compose,
-  .mailo-command.sidebar-collapsed .mailo-rail:focus-within .rail-compose {
-    width:100%!important;
-    height:47px!important;
-    margin:0 0 28px!important;
-    padding:0 13px!important;
-    justify-content:center!important;
-  }
-  .mailo-command.sidebar-collapsed .mailo-rail:hover .rail-divider,
-  .mailo-command.sidebar-collapsed .mailo-rail:focus-within .rail-divider {display:block!important}
-  .mailo-command.sidebar-collapsed .mailo-rail:hover .rail-spacer,
-  .mailo-command.sidebar-collapsed .mailo-rail:focus-within .rail-spacer {display:block!important}
-}
