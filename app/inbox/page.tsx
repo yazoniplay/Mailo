@@ -129,6 +129,9 @@ export default function InboxPage() {
   const [aiAnalysis, setAiAnalysis] = useState<AiAnalysis | null>(null);
   const [aiBusy, setAiBusy] = useState<"analyze" | "draft_reply" | null>(null);
   const [aiError, setAiError] = useState("");
+  const [aiWorkspaceBusy, setAiWorkspaceBusy] = useState<"briefing" | "summarize" | null>(null);
+  const [aiWorkspaceResult, setAiWorkspaceResult] = useState<Record<string, unknown> | null>(null);
+  const [aiRewriteBusy, setAiRewriteBusy] = useState(false);
 
   const loadMessages = useCallback(async (runSync = false) => {
     setError("");
@@ -345,6 +348,35 @@ export default function InboxPage() {
     notify(`${additions.length} AI action item${additions.length === 1 ? "" : "s"} added to your queue.`);
   }
 
+  async function runWorkspaceAi(action: "inbox_briefing" | "summarize") {
+    if (!accountId) return;
+    const ids = action === "inbox_briefing"
+      ? visibleMessages.slice(0, 10).map((message) => message.id)
+      : (selectedRows.length ? selectedRows : selected ? [selected.id] : visibleMessages.slice(0, 8).map((message) => message.id)).slice(0, 10);
+    if (!ids.length) { setAiError("There are no messages available to analyze."); return; }
+    setAiWorkspaceBusy(action === "inbox_briefing" ? "briefing" : "summarize");
+    setAiError(""); setAiWorkspaceResult(null);
+    try {
+      const response = await fetch("/api/ai/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accountId, messageIds: ids, action }) });
+      const result = await response.json() as Record<string, unknown> & { error?: string };
+      if (!response.ok) throw new Error(result.error || "Mailo AI could not process your inbox.");
+      setAiWorkspaceResult(result);
+    } catch (error) { setAiError(error instanceof Error ? error.message : "Mailo AI could not process your inbox."); }
+    finally { setAiWorkspaceBusy(null); }
+  }
+
+  async function polishComposeDraft() {
+    if (!composeBody.trim()) { notify("Write a draft first."); return; }
+    setAiRewriteBusy(true);
+    try {
+      const response = await fetch("/api/ai/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "rewrite", text: composeBody, instruction: "Improve clarity, flow and professionalism while preserving the original meaning and tone." }) });
+      const result = await response.json() as { rewritten?: string; error?: string };
+      if (!response.ok) throw new Error(result.error || "Mailo AI could not improve this draft.");
+      if (result.rewritten) { setComposeBody(result.rewritten); notify("Draft improved. Review it before sending."); }
+    } catch (error) { notify(error instanceof Error ? error.message : "Mailo AI could not improve this draft."); }
+    finally { setAiRewriteBusy(false); }
+  }
+
   async function runAi(action: "analyze" | "draft_reply") {
     if (!selected || !accountId) return;
     setAiBusy(action);
@@ -429,6 +461,26 @@ export default function InboxPage() {
             <div className="empty-feed-state"><Mail size={25} /><strong>Connect your Gmail account</strong><span>Your inbox will appear here after you connect Google.</span><a href="/api/integrations/gmail/connect">Connect Gmail</a></div>
           ) : (
             <>
+              <section className="mailo-ai-workspace" aria-label="Mailo AI workspace">
+                <div className="mailo-ai-topline"><div className="mailo-ai-brand"><span className="mailo-ai-mark"><Sparkles size={16} /></span><div><strong>Mailo AI</strong><small>Your inbox, understood.</small></div></div><span className="mailo-ai-optin">PRIVATE · OPT-IN</span></div>
+                <div className="mailo-ai-tools">
+                  <button onClick={() => void runWorkspaceAi("inbox_briefing")} disabled={Boolean(aiWorkspaceBusy) || !accountId || !visibleMessages.length}>{aiWorkspaceBusy === "briefing" ? <RefreshCw size={15} className="spin" /> : <Sparkles size={15} />}<span><strong>Inbox briefing</strong><small>What needs attention?</small></span></button>
+                  <button onClick={() => void runWorkspaceAi("summarize")} disabled={Boolean(aiWorkspaceBusy) || !accountId || !visibleMessages.length}>{aiWorkspaceBusy === "summarize" ? <RefreshCw size={15} className="spin" /> : <ClipboardCheck size={15} />}<span><strong>{selectedRows.length ? "Summarize selection" : "Summarize emails"}</strong><small>{selectedRows.length ? selectedRows.length + " selected" : "Key points across emails"}</small></span></button>
+                  <button onClick={() => selected && void runAi("analyze")} disabled={Boolean(aiBusy) || !selected || !accountId}>{aiBusy === "analyze" ? <RefreshCw size={15} className="spin" /> : <ShieldCheck size={15} />}<span><strong>Analyze selected</strong><small>Priority, tasks and reply need</small></span></button>
+                  <button onClick={() => selected && void runAi("draft_reply")} disabled={Boolean(aiBusy) || !selected || !accountId || !canWrite}>{aiBusy === "draft_reply" ? <RefreshCw size={15} className="spin" /> : <Mail size={15} />}<span><strong>Draft a reply</strong><small>Review before sending</small></span></button>
+                </div>
+                {aiError && <p className="mailo-ai-error" role="alert">{aiError}</p>}
+                {aiWorkspaceResult && <div className="mailo-ai-result"><div className="mailo-ai-result-head"><strong>{String(aiWorkspaceResult.headline || "Mailo AI results")}</strong><button onClick={() => setAiWorkspaceResult(null)} aria-label="Dismiss AI results"><X size={14} /></button></div>
+                  {typeof aiWorkspaceResult.summary === "string" && <p>{aiWorkspaceResult.summary}</p>}
+                  {(["priority_items", "reply_items", "action_items", "key_points"] as const).map((key) => { const values = aiWorkspaceResult[key]; return Array.isArray(values) && values.length ? <div className="mailo-ai-result-group" key={key}><strong>{key === "priority_items" ? "Priority" : key === "reply_items" ? "Replies to consider" : key === "action_items" ? "Action items" : "Key points"}</strong><ul>{values.map((value, index) => <li key={index}>{String(value)}</li>)}</ul></div> : null; })}
+                  {Array.isArray(aiWorkspaceResult.message_summaries) && <div className="mailo-ai-summaries">{(aiWorkspaceResult.message_summaries as {subject?: string;summary?: string;priority?: string}[]).map((item,index)=><article key={index}><span data-priority={item.priority || "normal"}>{item.priority || "normal"}</span><strong>{item.subject}</strong><p>{item.summary}</p></article>)}</div>}
+                </div>}
+                {aiAnalysis && <div className="mailo-ai-result"><div className="mailo-ai-result-head"><strong>Selected email analysis · {aiAnalysis.priority} priority</strong><button onClick={() => setAiAnalysis(null)} aria-label="Dismiss analysis"><X size={14} /></button></div><p>{aiAnalysis.summary}</p>
+                  {aiAnalysis.key_points.length > 0 && <div className="mailo-ai-result-group"><strong>Key points</strong><ul>{aiAnalysis.key_points.map((item,index)=><li key={index}>{item}</li>)}</ul></div>}
+                  {aiAnalysis.action_items.length > 0 && <div className="mailo-ai-result-group"><strong>Action items</strong><ul>{aiAnalysis.action_items.map((item,index)=><li key={index}>{item}</li>)}</ul><button className="mailo-ai-add" onClick={addAiActionItems}><Plus size={13}/> Add to action queue</button></div>}<small>{aiAnalysis.reply_needed ? "A reply may be needed." : "No reply is clearly required."}</small>
+                </div>}
+                {!aiWorkspaceResult && !aiAnalysis && <p className="mailo-ai-hint">Summarize recent emails, surface important follow-ups and prepare drafts. Mailo AI never sends messages automatically.</p>}
+              </section>
               <div className="inbox-status-line"><span><i />{loading ? "Loading messages" : unreadCount + " unread"}</span><span>{lastSyncedAt ? "Synced " + formatDate(lastSyncedAt) + " · auto-sync every 30 min" : "Auto-sync every 30 minutes"}</span></div>
               <div className="feed-toolbar">
                 <label className="select-all"><input type="checkbox" checked={visibleMessages.length > 0 && visibleMessages.every((message) => selectedRows.includes(message.id))} onChange={(event) => setSelectedRows(event.target.checked ? visibleMessages.map((message) => message.id) : [])} /><span>{selectedRows.length ? selectedRows.length + " selected" : "Select all"}</span></label>
@@ -462,22 +514,7 @@ export default function InboxPage() {
               <div className="reader-toolbar"><span className="context-section-label">FULL MESSAGE</span><button onClick={() => setSelectedId(selected.id)} title="Reload message"><RefreshCw size={13} /></button></div>
               {messageDetail && <div className="reader-meta"><span><b>To</b> {messageDetail.to || "Not provided"}</span>{messageDetail.cc && <span><b>Cc</b> {messageDetail.cc}</span>}<span>{messageDetail.date || new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(selected.receivedAt))}</span></div>}
               {messageDetailLoading ? <div className="reader-loading"><RefreshCw size={17} className="spin" /> Loading full message…</div> : messageDetail ? <div className="full-message-reader">{messageDetail.bodyHtml ? <iframe title={"Full email: " + selected.subject} sandbox="" referrerPolicy="no-referrer" srcDoc={secureEmailHtml(messageDetail.bodyHtml)} /> : <pre>{messageDetail.bodyText || "This message has no readable text body."}</pre>}</div> : <div className="reader-error"><Mail size={17} /><span>Full message could not be loaded. Check your Gmail connection and try again.</span><button onClick={() => setSelectedId(selected.id)}>Retry</button></div>}
-              <section className="intelligence-card">
-                 <div className="intelligence-heading"><span><Sparkles size={14} /> MAILO AI</span><small>AI processing is opt-in</small></div>
-                 <div className="ai-actions">
-                   <button onClick={() => void runAi("analyze")} disabled={Boolean(aiBusy) || !accountId}>{aiBusy === "analyze" ? <RefreshCw size={13} className="spin" /> : <Sparkles size={13} />} {aiBusy === "analyze" ? "Analyzing…" : "Analyze email"}</button>
-                   <button onClick={() => void runAi("draft_reply")} disabled={Boolean(aiBusy) || !accountId || !canWrite}>{aiBusy === "draft_reply" ? <RefreshCw size={13} className="spin" /> : <Mail size={13} />} Draft reply</button>
-                 </div>
-                 {aiError && <p className="ai-error" role="alert">{aiError}</p>}
-                 {aiAnalysis ? <div className="ai-analysis">
-                   <div className="ai-priority"><strong>Priority</strong><span data-priority={aiAnalysis.priority}>{aiAnalysis.priority}</span><small>{aiAnalysis.reply_needed ? "Reply likely needed" : "No reply clearly required"}</small></div>
-                   <p className="ai-summary">{aiAnalysis.summary}</p>
-                   {aiAnalysis.key_points.length > 0 && <div><strong>Key points</strong><ul>{aiAnalysis.key_points.map((point, index) => <li key={index}>{point}</li>)}</ul></div>}
-                   {aiAnalysis.action_items.length > 0 && <div><strong>Action items</strong><ul>{aiAnalysis.action_items.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
-                   {aiAnalysis.action_items.length > 0 && <button className="ai-add-tasks" onClick={addAiActionItems}><Plus size={12} /> Add action items to queue</button>}
-                 </div> : <p>Get a concise summary, priority assessment and extracted action items. Enable AI processing in Account → Privacy to use these tools.</p>}
-                 <div className="next-step"><strong>Preview signals · Rules-based</strong><p>{selectedSignals.length ? selectedSignals.join(" · ") : suggestedNextStep(selected, selectedSignals)}</p></div>
-               </section>
+              <div className="next-step"><strong>Preview signals · Rules-based</strong><p>{selectedSignals.length ? selectedSignals.join(" · ") : suggestedNextStep(selected, selectedSignals)}</p></div>
               <div className="context-section-label context-label-spaced">MESSAGE DETAILS</div><div className="detail-row"><span>Sender</span><strong>{selected.email || selected.sender}</strong></div><div className="detail-row"><span>Status</span><strong>{selected.unread ? "Unread" : "Read in Gmail"}</strong></div><div className="detail-row"><span>Starred</span><strong>{selected.starred ? "Yes" : "No"}</strong></div>
               <div className="preview-limitation"><ShieldCheck size={15} /><span>Message content is fetched securely from Gmail when opened and is not stored in Mailo.</span></div>
             </div>
@@ -494,7 +531,7 @@ export default function InboxPage() {
           <label className="compose-field"><span>Bcc</span><input value={composeBcc} onChange={(event) => setComposeBcc(event.target.value)} placeholder="Optional" /></label>
           <label className="compose-field"><span>Subject</span><input value={composeSubject} onChange={(event) => setComposeSubject(event.target.value)} placeholder="Subject" /></label>
           <textarea className="compose-body" value={composeBody} onChange={(event) => setComposeBody(event.target.value)} placeholder="Write your message…" />
-          <footer className="compose-footer"><span>Sending from {account || "your connected Gmail"}</span><button className="compose-send" type="submit" disabled={sending || !canWrite || !accountId}>{sending ? <RefreshCw size={15} className="spin" /> : <Send size={15} />}{sending ? "Sending…" : "Send message"}</button></footer>
+          <footer className="compose-footer"><span>Sending from {account || "your connected Gmail"}</span><button type="button" className="compose-ai-polish" onClick={() => void polishComposeDraft()} disabled={aiRewriteBusy || !composeBody.trim()}>{aiRewriteBusy ? <RefreshCw size={14} className="spin" /> : <Sparkles size={14} />}{aiRewriteBusy ? "Improving…" : "Improve with AI"}</button><button className="compose-send" type="submit" disabled={sending || !canWrite || !accountId}>{sending ? <RefreshCw size={15} className="spin" /> : <Send size={15} />}{sending ? "Sending…" : "Send message"}</button></footer>
         </form>
       </div>}
     </main>
