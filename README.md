@@ -16,7 +16,7 @@ Mailo currently has a polished, responsive dashboard prototype and the initial p
 - Provider integration and security architecture documentation
 - GitHub Actions workflow for TypeScript validation and production builds
 
-**Important:** The dashboard starts with fictional sample data. Gmail OAuth and read-only inbox synchronization are implemented in code, but they remain inactive until Google OAuth credentials and server secrets are configured on the deployment. Outlook, AI analysis, sending and mailbox actions are not implemented yet.
+**Current implementation:** Gmail OAuth and inbox synchronization are implemented. The inbox includes a full-message reader with authenticated Gmail inline-image delivery, remote HTTPS image support inside a sandboxed frame, and a wider desktop reading column. Opt-in Mailo AI supports message summaries, priority assessment, key-point/action extraction and reply drafting. AI reply drafts are placed in the composer for review; they are never sent automatically. AI requires `OPENAI_API_KEY` and the per-user AI processing preference to be enabled in Account → Privacy. Outlook and other providers remain planned.
 
 ## Stack
 
@@ -61,7 +61,7 @@ Open http://localhost:3000.
 
 Configure these server-side environment variables in the deployment: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `MAILO_TOKEN_ENCRYPTION_KEY`, and `SUPABASE_SECRET_KEY`. Generate the encryption key with `openssl rand -base64 32`; never commit real secrets or paste them into chat. In Google Cloud, create an OAuth Web application, enable the Gmail API, and add `https://YOUR_DEPLOYMENT_HOST/api/integrations/gmail/callback` as an authorized redirect URI. Add the deployment origin to Supabase Auth redirect URLs as well. Google may require OAuth consent-screen configuration and app verification for Gmail scopes.
 
-The current Gmail integration requests `gmail.readonly`, reads inbox metadata and snippets for the latest 50 messages from the last 30 days, and stores no full message bodies. It does not send, archive, trash, or modify mail. The first sync is triggered after OAuth returns to the dashboard; subsequent syncs are user-triggered.
+The Gmail integration synchronizes metadata and snippets for up to 50 recent messages and fetches full message bodies only when a user opens a message or explicitly requests AI processing. Full bodies are not persisted by these routes. Inline image attachments are streamed through an authenticated, ownership-checked endpoint; remote HTTPS images may load inside the sandboxed message frame. AI requests are server-side, opt-in, limited to the selected message, and do not store the generated analysis or message body. Configure `OPENAI_API_KEY` (and optionally `OPENAI_MODEL`) in the deployment environment. The default model is `gpt-4.1-mini`.
 
 ## Provider strategy
 
@@ -77,7 +77,7 @@ See docs/EMAIL_PROVIDER_ARCHITECTURE.md for the provider matrix, constraints, se
 4. Sync cursors, deduplication, retry/backoff and webhook support where available.
 5. Yahoo, iCloud, Fastmail and capability-detected IMAP/SMTP providers.
 6. A separate local-companion design for Proton Bridge.
-7. AI classification, priority ranking, summaries and action extraction.
+7. Extend AI classification, priority ranking, summaries and action extraction with evaluation datasets and provider-neutral message contracts.
 
 ## Security principles
 
