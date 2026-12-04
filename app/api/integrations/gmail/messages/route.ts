@@ -20,7 +20,7 @@ export async function GET() {
   }
 
   const { data: messages, error } = await admin.from("email_messages")
-    .select("provider_message_id,from_address,subject,snippet,received_at,is_read,is_starred,labels")
+    .select("provider_message_id,from_address,subject,snippet,received_at,is_read,is_starred,labels,ai_priority,ai_reply_needed,ai_action_needed,ai_triage_summary,ai_triaged_at")
     .eq("user_id", user.id).eq("account_id", account.id)
     .order("received_at", { ascending: false }).limit(50);
 
