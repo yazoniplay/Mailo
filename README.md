@@ -16,7 +16,7 @@ Mailo currently has a polished, responsive dashboard prototype and the initial p
 - Provider integration and security architecture documentation
 - GitHub Actions workflow for TypeScript validation and production builds
 
-**Current implementation:** Gmail OAuth and inbox synchronization are implemented. The inbox includes a full-message reader with authenticated Gmail inline-image delivery, remote HTTPS image support inside a sandboxed frame, and a wider desktop reading column. Opt-in Mailo AI supports message summaries, priority assessment, key-point/action extraction and reply drafting. AI reply drafts are placed in the composer for review; they are never sent automatically. AI requires `OPENAI_API_KEY` and the per-user AI processing preference to be enabled in Account → Privacy. Outlook and other providers remain planned.
+**Current implementation:** Gmail OAuth and inbox synchronization are implemented. The inbox includes a full-message reader with authenticated Gmail inline-image delivery, remote HTTPS image support inside a sandboxed frame, and a wider desktop reading column. The inbox now includes a top-level Mailo AI workspace with multi-message inbox briefings, multi-email summaries, selected-message analysis, priority and follow-up extraction, AI reply drafting, and AI-assisted draft improvement. AI reply drafts are placed in the composer for review; they are never sent automatically. AI requires `OPENAI_API_KEY` and the per-user AI processing preference to be enabled in Account → Privacy. Outlook and other providers remain planned.
 
 ## Stack
 
@@ -77,7 +77,7 @@ See docs/EMAIL_PROVIDER_ARCHITECTURE.md for the provider matrix, constraints, se
 4. Sync cursors, deduplication, retry/backoff and webhook support where available.
 5. Yahoo, iCloud, Fastmail and capability-detected IMAP/SMTP providers.
 6. A separate local-companion design for Proton Bridge.
-7. Extend AI classification, priority ranking, summaries and action extraction with evaluation datasets and provider-neutral message contracts.
+7. Add evaluated AI classification, provider-neutral message ranking, translation, calendar-event extraction and richer writing controls.
 
 ## Security principles
 
