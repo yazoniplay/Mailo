@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   Archive, Check, ChevronDown, ChevronRight, ClipboardCheck, Command, Copy, Inbox,
   Mail, Menu, Plus, RefreshCw, Search, Send, Settings2, ShieldCheck, Star, Clock3,
@@ -99,6 +99,7 @@ export default function InboxPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [activeView, setActiveView] = useState<View>("inbox");
   const [query, setQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [account, setAccount] = useState("");
   const [accountId, setAccountId] = useState("");
   const [canWrite, setCanWrite] = useState(false);
@@ -119,6 +120,7 @@ export default function InboxPage() {
   const [sending, setSending] = useState(false);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   const [tasks, setTasks] = useState<LocalTask[]>([]);
+  const [tasksHydrated, setTasksHydrated] = useState(false);
   const [messageDetail, setMessageDetail] = useState<MessageDetail | null>(null);
   const [messageDetailLoading, setMessageDetailLoading] = useState(false);
   const [showSnippets, setShowSnippets] = useState(true);
@@ -217,6 +219,32 @@ export default function InboxPage() {
     } catch { /* use defaults */ }
   }, []);
 
+
+  useEffect(() => {
+    try {
+      const savedTasks = JSON.parse(localStorage.getItem("mailo.action-queue") || "[]") as LocalTask[];
+      if (Array.isArray(savedTasks)) setTasks(savedTasks);
+    } catch { /* use an empty queue */ }
+    setTasksHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (tasksHydrated) localStorage.setItem("mailo.action-queue", JSON.stringify(tasks));
+  }, [tasks, tasksHydrated]);
+
+  useEffect(() => {
+    function handleShortcuts(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      const typing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target?.isContentEditable;
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault(); searchInputRef.current?.focus(); searchInputRef.current?.select();
+      } else if (!typing && !event.metaKey && !event.ctrlKey && event.key.toLowerCase() === "c" && !composeOpen) {
+        event.preventDefault(); setComposeOpen(true);
+      } else if (event.key === "Escape" && composeOpen) setComposeOpen(false);
+    }
+    window.addEventListener("keydown", handleShortcuts);
+    return () => window.removeEventListener("keydown", handleShortcuts);
+  }, [composeOpen]);
 
   function notify(message: string) {
     setNotice(message);
@@ -342,7 +370,7 @@ export default function InboxPage() {
             <div className="feed-breadcrumb"><button className="mobile-rail-toggle" onClick={() => setMobileNavOpen(true)} aria-label="Open navigation"><Menu size={18} /></button><span>Workspace</span><ChevronRight size={14} /><strong>{viewTitle[activeView]}</strong></div>
             <div className="feed-header-actions"><span className="connection-indicator"><i />{account ? "Gmail connected" : "Not connected"}</span><ThemeToggle compact /><a className="feed-icon-button" href="/#how-it-works" aria-label="Mailo help"><CircleHelp size={17} /></a></div>
           </div>
-          <label className="command-search"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search anything..." aria-label="Search emails" /><kbd><Command size={11} /> K</kbd></label>
+          <label className="command-search"><Search size={17} /><input ref={searchInputRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search anything..." aria-label="Search emails" /><kbd><Command size={11} /> K</kbd></label>
         </header>
         <div className="feed-scroll">
           <div className="feed-title-row"><div><div className="feed-overline">YOUR MAILBOX</div><h1>{viewTitle[activeView]} <span>{activeView === "actions" ? openTasks.length : visibleMessages.length}</span></h1><p>{account || "Connect Gmail to load your messages."}</p></div><button className="sync-button" onClick={() => void loadMessages(true)} disabled={syncing || !account}><RefreshCw size={15} className={syncing ? "spin" : ""} />{syncing ? "Syncing" : "Sync"}</button></div>
@@ -390,6 +418,7 @@ export default function InboxPage() {
             <header className="context-header"><div className="context-overline">MESSAGE CONTEXT</div><div className="context-header-actions"><span className="context-readonly">{canWrite ? "CONNECTED" : "LIMITED ACCESS"}</span></div><h2>{selected.subject}</h2><div className="context-sender"><span className="context-avatar">{selected.initials}</span><span><strong>{selected.sender}</strong><small>{selected.email}</small></span></div><div className="context-meta"><span>Received</span><strong>{new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(selected.receivedAt))}</strong></div></header>
             <div className="context-body">
               <div className="reader-toolbar"><span className="context-section-label">FULL MESSAGE</span><button onClick={() => setSelectedId(selected.id)} title="Reload message"><RefreshCw size={13} /></button></div>
+              {messageDetail && <div className="reader-meta"><span><b>To</b> {messageDetail.to || "Not provided"}</span>{messageDetail.cc && <span><b>Cc</b> {messageDetail.cc}</span>}<span>{messageDetail.date || new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(selected.receivedAt))}</span></div>}
               {messageDetailLoading ? <div className="reader-loading"><RefreshCw size={17} className="spin" /> Loading full message…</div> : messageDetail ? <div className="full-message-reader">{messageDetail.bodyHtml ? <iframe title={"Full email: " + selected.subject} sandbox="" referrerPolicy="no-referrer" srcDoc={secureEmailHtml(messageDetail.bodyHtml)} /> : <pre>{messageDetail.bodyText || "This message has no readable text body."}</pre>}</div> : <div className="reader-error"><Mail size={17} /><span>Full message could not be loaded. Check your Gmail connection and try again.</span><button onClick={() => setSelectedId(selected.id)}>Retry</button></div>}
               <section className="intelligence-card"><div className="intelligence-heading"><span><ShieldCheck size={14} /> PREVIEW SIGNALS</span><small>Rule-based · Not AI-generated</small></div>{selectedSignals.length ? <div className="signal-list">{selectedSignals.map((signal) => <span key={signal}>{signal}</span>)}</div> : <p>No matching action or urgency keywords were found in the available preview. The full email may contain additional context.</p>}<div className="next-step"><strong>Suggested next step</strong><p>{suggestedNextStep(selected, selectedSignals)}</p></div></section>
               <div className="context-section-label context-label-spaced">MESSAGE DETAILS</div><div className="detail-row"><span>Sender</span><strong>{selected.email || selected.sender}</strong></div><div className="detail-row"><span>Status</span><strong>{selected.unread ? "Unread" : "Read in Gmail"}</strong></div><div className="detail-row"><span>Starred</span><strong>{selected.starred ? "Yes" : "No"}</strong></div>
