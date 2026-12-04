@@ -3,8 +3,8 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 
 export const metadata: Metadata = {
-  title: "Mailo — Your inbox, back in balance.",
-  description: "A thoughtful email workspace for your connected mailboxes.",
+  title: "Mailo — Email, with intention.",
+  description: "A calmer, AI-assisted email workspace that helps you focus on the conversations and actions that matter.",
   icons: { icon: "/logo.png", shortcut: "/logo.png", apple: "/logo.png" },
 };
 
