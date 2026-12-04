@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import {
   Archive, Check, ChevronDown, ChevronRight, ClipboardCheck, Command, Copy, Inbox,
   Mail, Menu, Plus, RefreshCw, Search, Send, Settings2, ShieldCheck, Star, Clock3,
-  CircleCheck, CircleAlert, ListTodo, X, Trash2, PanelLeftClose, PanelLeftOpen, MailOpen
+  CircleCheck, CircleAlert, CircleHelp, ListTodo, X, Trash2, PanelLeftClose, PanelLeftOpen, MailOpen
 } from "lucide-react";
 import ThemeToggle from "@/components/theme-toggle";
 
@@ -294,7 +294,7 @@ export default function InboxPage() {
         <header className="feed-header">
           <div className="feed-heading-line">
             <div className="feed-breadcrumb"><button className="mobile-rail-toggle" onClick={() => setMobileNavOpen(true)} aria-label="Open navigation"><Menu size={18} /></button><span>Workspace</span><ChevronRight size={14} /><strong>{viewTitle[activeView]}</strong></div>
-            <div className="feed-header-actions"><span className="connection-indicator"><i />{account ? "Gmail connected" : "Not connected"}</span><ThemeToggle compact /><a className="feed-icon-button" href="/#how-it-works" aria-label="Mailo help"><span aria-hidden="true">?</span></a></div>
+            <div className="feed-header-actions"><span className="connection-indicator"><i />{account ? "Gmail connected" : "Not connected"}</span><ThemeToggle compact /><a className="feed-icon-button" href="/#how-it-works" aria-label="Mailo help"><CircleHelp size={17} /></a></div>
           </div>
           <label className="command-search"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search anything..." aria-label="Search emails" /><kbd><Command size={11} /> K</kbd></label>
         </header>
