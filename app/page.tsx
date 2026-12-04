@@ -35,7 +35,7 @@ export default function Home() {
     <main className="site-shell">
       <div className="site-topline"><span><span className="live-dot" /> EARLY ACCESS PREVIEW</span><span>Built for a quieter relationship with email <ArrowUpRight size={13} /></span></div>
       <header className="site-header">
-        <a className="site-brand" href="/" aria-label="Mailo home"><span className="site-brand-mark"><Mail size={18} strokeWidth={2.2} /></span><span>mailo<span>.</span></span></a>
+        <a className="site-brand" href="/" aria-label="Mailo home"><MailoMark size={32} /><span>mailo<span>.</span></span></a>
         <button className="site-menu-toggle" aria-label="Toggle navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
         <nav className={menuOpen ? "site-nav site-nav-open" : "site-nav"}>
           <a href="#product" onClick={() => setMenuOpen(false)}>Product</a>
@@ -141,7 +141,7 @@ export default function Home() {
       </section>
 
       <footer className="site-footer">
-        <a className="site-brand" href="/"><span className="site-brand-mark"><Mail size={17} /></span><span>mailo<span>.</span></span></a>
+        <a className="site-brand" href="/"><MailoMark size={30} /><span>mailo<span>.</span></span></a>
         <span>Thoughtful email software, still taking shape.</span>
         <div><a href={authHref}>{authenticated ? "My account" : "Sign in"}</a><a href="#privacy">Privacy</a><span>© 2026 Mailo</span></div>
       </footer>
