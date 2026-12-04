@@ -2004,3 +2004,38 @@ html[data-theme="dark"] .mailo-markdown pre{border-color:rgba(154,203,195,.15);b
 html[data-theme="dark"] .mailo-markdown :not(pre)>code{border-color:rgba(154,203,195,.16);background:rgba(154,203,195,.1);color:#cde7dc}
 html[data-theme="dark"] .mailo-markdown blockquote{border-left-color:#5a9c88;background:rgba(154,203,195,.07)}
 html[data-theme="dark"] .mailo-ask-message .mailo-markdown{color:#c4d8d0}
+
+/* Inbox rhythm and concise metadata */
+.feed-scroll{padding:16px 20px 14px}
+.feed-title-row{margin-bottom:10px;gap:12px}
+.inbox-status-line{padding-bottom:7px;margin-bottom:8px;gap:8px}
+.feed-toolbar{padding-bottom:6px}
+.feed-message{min-height:64px;padding-top:7px;padding-bottom:7px;gap:8px}
+.feed-message-main{gap:9px}
+.feed-message-copy{gap:3px}
+.feed-message-tags{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.feed-message-tags i{font-style:normal}
+.tag-ai-priority,.tag-ai-reply,.tag-ai-action{display:inline-flex;align-items:center;padding:2px 6px;border-radius:4px;font-size:8px;font-weight:700;line-height:1.35}
+.tag-ai-priority{background:#fff0e8;color:#a94c27}
+.tag-ai-reply{background:#e8f2ff;color:#386b9b}
+.tag-ai-action{background:#e8f4ed;color:#347354}
+.mailo-ask{gap:8px;margin-bottom:10px;padding:11px}
+.mailo-ask-thread{gap:6px}
+.mailo-ask-message{padding:8px 10px}
+.mailo-ai-workspace{margin:2px 0 12px;padding:13px;border-radius:13px}
+.mailo-ai-topline{margin-bottom:10px}
+.mailo-ai-tools{gap:6px}
+.mailo-ai-tools>button{min-height:54px;padding:9px;gap:7px}
+.welcome-back-card{gap:10px 14px;margin-bottom:12px;padding:15px 16px;border-radius:13px}
+.welcome-back-copy h2{margin:5px 0 3px}
+.context-header{padding:20px 20px 15px}
+.context-header h2{margin:13px 0 12px}
+.context-meta{padding-top:11px;margin-top:12px}
+.context-body{padding:15px 20px}
+.context-section-label{margin-bottom:5px}
+.compose-footer{gap:8px}
+@media(max-width:850px){.feed-scroll{padding:14px 14px 12px}}
+@media(max-width:600px){.feed-scroll{padding:12px 10px}.feed-message{min-height:62px;padding:7px 2px}.mailo-ai-workspace{padding:11px}.context-header{padding:16px 14px 12px}.context-body{padding:12px 14px}}
+html[data-theme="dark"] .tag-ai-priority{background:rgba(187,103,63,.18);color:#f0a27f}
+html[data-theme="dark"] .tag-ai-reply{background:rgba(82,137,190,.18);color:#a7d0f2}
+html[data-theme="dark"] .tag-ai-action{background:rgba(79,151,108,.18);color:#9ed4ae}
