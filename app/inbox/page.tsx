@@ -207,7 +207,7 @@ export default function InboxPage() {
   }, [accountId, loadMessages]);
 
   const unreadCount = messages.filter((message) => message.unread).length;
-  const newUnreadMessages = messages.filter((message) => message.unread && (!previousVisitAt || new Date(message.receivedAt).getTime() > Date.parse(previousVisitAt)));
+  const newUnreadMessages = messages.filter((message) => message.unread && message.labels.includes("INBOX") && (!previousVisitAt || new Date(message.receivedAt).getTime() > Date.parse(previousVisitAt)));
   const starredCount = messages.filter((message) => message.starred).length;
   const viewTitle: Record<View, string> = { inbox: "Inbox", starred: "Starred", sent: "Sent", actions: "Action queue", priority: "Priority", "needs-reply": "Needs reply", archive: "Archive", "all-mail": "All mail" };
   const visibleMessages = useMemo(() => {
@@ -396,7 +396,7 @@ export default function InboxPage() {
       const refreshed = await loadMessages(true);
       const cutoff = previousVisitAt ? Date.parse(previousVisitAt) : Number.NaN;
       const updates = refreshed
-        .filter((message) => message.unread && (!Number.isFinite(cutoff) || new Date(message.receivedAt).getTime() > cutoff))
+        .filter((message) => message.unread && message.labels.includes("INBOX") && (!Number.isFinite(cutoff) || new Date(message.receivedAt).getTime() > cutoff))
         .sort((a, b) => new Date(b.receivedAt).getTime() - new Date(a.receivedAt).getTime())
         .slice(0, 10);
       if (!updates.length) {
