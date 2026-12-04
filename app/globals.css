@@ -1851,3 +1851,21 @@ html:not([data-theme="dark"]) .rail-collapse{color:#72857c!important}
 .rail-link svg {transition:none!important}
 .rail-compose {transition:background-color .12s ease,box-shadow .12s ease!important}
 .rail-compose:before {display:none!important}
+
+
+/* Correct the icon-only reveal rail and restore the full controls on hover. */
+.mailo-command:not(.sidebar-collapsed) .rail-collapse-icon {display:block!important}
+@media (min-width:851px) {
+  .mailo-command.sidebar-collapsed .mailo-rail:hover .rail-compose,
+  .mailo-command.sidebar-collapsed .mailo-rail:focus-within .rail-compose {
+    width:100%!important;
+    height:47px!important;
+    margin:0 0 28px!important;
+    padding:0 13px!important;
+    justify-content:center!important;
+  }
+  .mailo-command.sidebar-collapsed .mailo-rail:hover .rail-divider,
+  .mailo-command.sidebar-collapsed .mailo-rail:focus-within .rail-divider {display:block!important}
+  .mailo-command.sidebar-collapsed .mailo-rail:hover .rail-spacer,
+  .mailo-command.sidebar-collapsed .mailo-rail:focus-within .rail-spacer {display:block!important}
+}
