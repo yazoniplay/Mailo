@@ -18,7 +18,7 @@ const previewMessages = [
 const features = [
   { icon: Inbox, number: "01", title: "One inbox. Less noise.", body: "Bring your email into a workspace that makes the important conversations easier to find and the rest easier to leave for later." },
   { icon: Sparkles, number: "02", title: "A clearer picture of your day.", body: "Mailo is being built around the work behind your email: decisions, follow-ups and the conversations that deserve your attention." },
-  { icon: LockKeyhole, number: "03", title: "Your inbox stays yours.", body: "Connect with Google OAuth. The current Gmail preview is read-only: Mailo cannot send, archive or delete your messages." },
+  { icon: LockKeyhole, number: "03", title: "Your inbox stays yours.", body: "Connect with Google OAuth. Mailo only receives the access you approve, and mailbox actions stay under your control." },
 ];
 
 export default function Home() {
@@ -57,7 +57,7 @@ export default function Home() {
             <a className="button-primary" href={authHref}>{authLabel} <ArrowRight size={17} /></a>
             <a className="button-text" href="/inbox">Open inbox preview <ArrowUpRight size={15} /></a>
           </div>
-          <div className="hero-assurance"><span><LockKeyhole size={14} /> Read-only Gmail preview</span><i /> <span>No fake customer claims. Just the product.</span></div>
+          <div className="hero-assurance"><span><LockKeyhole size={14} /> Google-connected inbox</span><i /> <span>No fake customer claims. Just the product.</span></div>
         </div>
 
         <div className="hero-visual" aria-label="Preview of the Mailo inbox interface">
@@ -128,7 +128,7 @@ export default function Home() {
 
       <section className="privacy-section" id="privacy">
         <div className="privacy-mark"><LockKeyhole size={22} /></div>
-        <div><div className="section-kicker">CONTROL IS NOT OPTIONAL</div><h2>Your email is personal.<br /><em>Your control should be absolute.</em></h2><p>The current Gmail integration is read-only. Mailo does not send, archive or delete messages. Provider tokens are encrypted before storage, and account data is protected with user-level access controls.</p></div>
+        <div><div className="section-kicker">CONTROL IS NOT OPTIONAL</div><h2>Your email is personal.<br /><em>Your control should be absolute.</em></h2><p>Connect with Google OAuth, manage or revoke mailbox access from Settings, and choose what Mailo may process or store. Provider credentials are encrypted, and message bodies are fetched on demand rather than stored.</p></div>
         <a href={authHref} className="privacy-link-cta">{authenticated ? "Manage account" : "Explore early access"} <ArrowUpRight size={16} /></a>
       </section>
 
