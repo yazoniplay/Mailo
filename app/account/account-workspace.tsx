@@ -128,7 +128,7 @@ export default function AccountWorkspace({
               </button>;
             })}
           </nav>
-          <div className="settings-sidebar-bottom"><ShieldCheck size={16} /><span>Your account is protected by Supabase Auth and provider-scoped access controls.</span></div>
+          <div className="settings-sidebar-bottom"><ShieldCheck size={16} /><span>Your account settings and connected mailboxes are managed here.</span></div>
         </aside>
 
         <section className="settings-main">
@@ -190,7 +190,7 @@ export default function AccountWorkspace({
               <div className="settings-preference-row"><div><strong>AI processing</strong><p>Allow Mailo's AI features to process message content when those features are enabled.</p></div><button className={preferences.ai_processing_enabled ? "settings-switch on" : "settings-switch"} onClick={() => void updatePreference("ai_processing_enabled", !preferences.ai_processing_enabled)} disabled={busyPreference === "ai_processing_enabled"} aria-pressed={preferences.ai_processing_enabled}><i /></button></div>
               <div className="settings-preference-row"><div><strong>Store email bodies</strong><p>Allow full message bodies to be stored by Mailo. Off by default; message previews can still be synced.</p></div><button className={preferences.email_body_storage_enabled ? "settings-switch on" : "settings-switch"} onClick={() => void updatePreference("email_body_storage_enabled", !preferences.email_body_storage_enabled)} disabled={busyPreference === "email_body_storage_enabled"} aria-pressed={preferences.email_body_storage_enabled}><i /></button></div>
               <div className="settings-preference-row"><div><strong>Product updates</strong><p>Allow occasional Mailo product and feature announcements.</p></div><button className={preferences.product_updates_enabled ? "settings-switch on" : "settings-switch"} onClick={() => void updatePreference("product_updates_enabled", !preferences.product_updates_enabled)} disabled={busyPreference === "product_updates_enabled"} aria-pressed={preferences.product_updates_enabled}><i /></button></div>
-              <p className="settings-note"><ShieldCheck size={15} /> Privacy settings are saved to your Mailo account and protected by row-level security.</p>
+              <p className="settings-note"><ShieldCheck size={15} /> Your privacy choices are saved to your Mailo account.</p>
               {providerMessage && <p className="settings-feedback">{providerMessage}</p>}
             </section>
           </>}
@@ -199,10 +199,10 @@ export default function AccountWorkspace({
             <section className="settings-card">
               <div className="settings-card-heading"><div className="settings-card-icon"><Fingerprint size={18} /></div><div><h2>Account security</h2><p>Manage your current Mailo session.</p></div></div>
               <div className="security-detail"><div><span>Signed in as</span><strong>{email}</strong></div><span className="provider-chip connected">Authenticated</span></div>
-              <div className="security-detail"><div><span>Authentication</span><strong>Supabase Auth</strong></div><span className="provider-chip">Managed</span></div>
+              <div className="security-detail"><div><span>Sign-in status</span><strong>Your account is active</strong></div><span className="provider-chip connected">Secure</span></div>
               <div className="settings-card-footer"><span className="settings-note"><LockKeyhole size={14} /> Never share your sign-in or verification codes.</span><form action="/auth/signout" method="post"><button className="settings-danger-button" type="submit"><X size={15} /> Sign out</button></form></div>
             </section>
-            <section className="settings-card settings-summary-card"><div className="settings-summary-icon"><ShieldCheck size={19} /></div><div><strong>Provider tokens are encrypted</strong><p>Mailbox credentials are stored server-side in encrypted form and are never sent to the browser.</p></div></section>
+            <section className="settings-card settings-summary-card"><div className="settings-summary-icon"><ShieldCheck size={19} /></div><div><strong>Your connected accounts stay private</strong><p>You can disconnect a mailbox at any time from this page.</p></div></section>
           </>}
 
           <footer className="settings-footer"><span>Mailo Account Center</span><span>Private by design <ShieldCheck size={13} /></span></footer>
