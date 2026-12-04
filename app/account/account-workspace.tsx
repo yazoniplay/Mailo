@@ -43,12 +43,27 @@ export default function AccountWorkspace({
   const [profileError, setProfileError] = useState("");
   const [busyProvider, setBusyProvider] = useState<string | null>(null);
   const [providerMessage, setProviderMessage] = useState("");
-  const [busyPreference, setBusyPreference] = useState<keyof Preferences | null>(null);\n  const [showSnippets, setShowSnippets] = useState(true);\n  const [compactDensity, setCompactDensity] = useState(false);
-  const { theme, setTheme } = useTheme();\n\n  useEffect(() => {\n    try { const saved = JSON.parse(localStorage.getItem("mailo.inbox.preferences") || "{}") as { showSnippets?: boolean; compactDensity?: boolean };\n      if (typeof saved.showSnippets === "boolean") setShowSnippets(saved.showSnippets);\n      if (typeof saved.compactDensity === "boolean") setCompactDensity(saved.compactDensity);\n    } catch { /* use defaults */ }\n  }, []);\n\n  function saveInboxPreference(key: "showSnippets" | "compactDensity", value: boolean) {\n    if (key === "showSnippets") setShowSnippets(value); else setCompactDensity(value);\n    try { const current = JSON.parse(localStorage.getItem("mailo.inbox.preferences") || "{}"); localStorage.setItem("mailo.inbox.preferences", JSON.stringify({ ...current, [key]: value })); } catch { /* browser storage may be unavailable */ }\n  }
+  const [busyPreference, setBusyPreference] = useState<keyof Preferences | null>(null);
+  const [showSnippets, setShowSnippets] = useState(true);
+  const [compactDensity, setCompactDensity] = useState(false);
+  const { theme, setTheme } = useTheme();
+
+  useEffect(() => {
+    try { const saved = JSON.parse(localStorage.getItem("mailo.inbox.preferences") || "{}") as { showSnippets?: boolean; compactDensity?: boolean };
+      if (typeof saved.showSnippets === "boolean") setShowSnippets(saved.showSnippets);
+      if (typeof saved.compactDensity === "boolean") setCompactDensity(saved.compactDensity);
+    } catch { /* use defaults */ }
+  }, []);
+
+  function saveInboxPreference(key: "showSnippets" | "compactDensity", value: boolean) {
+    if (key === "showSnippets") setShowSnippets(value); else setCompactDensity(value);
+    try { const current = JSON.parse(localStorage.getItem("mailo.inbox.preferences") || "{}"); localStorage.setItem("mailo.inbox.preferences", JSON.stringify({ ...current, [key]: value })); } catch { /* browser storage may be unavailable */ }
+  }
 
   const nav: { id: Section; label: string; icon: typeof UserRound; detail: string }[] = [
     { id: "profile", label: "Profile", icon: UserRound, detail: "Your identity and personal details" },
-    { id: "appearance", label: "Appearance", icon: Palette, detail: "Theme and interface preferences" },\n    { id: "inbox", label: "Inbox", icon: SlidersHorizontal, detail: "Reading and mailbox display preferences" },
+    { id: "appearance", label: "Appearance", icon: Palette, detail: "Theme and interface preferences" },
+    { id: "inbox", label: "Inbox", icon: SlidersHorizontal, detail: "Reading and mailbox display preferences" },
     { id: "providers", label: "Connected accounts", icon: PlugZap, detail: "Mailboxes and provider access" },
     { id: "privacy", label: "Privacy", icon: LockKeyhole, detail: "Data processing and storage controls" },
     { id: "security", label: "Security", icon: Fingerprint, detail: "Sessions and account access" },
