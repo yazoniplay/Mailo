@@ -5,15 +5,15 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ink: "#172321",
+        ink: "#1b1723",
         muted: "#77827E",
-        line: "#E8ECE8",
-        canvas: "#F7F8F5",
-        accent: "#287B68",
-        "accent-soft": "#E8F3EF"
+        line: "#e9e8ec",
+        canvas: "#f6f5f8",
+        accent: "#41287b",
+        "accent-soft": "#ebe8f3"
       },
       boxShadow: {
-        panel: "0 12px 40px rgba(25, 45, 37, 0.055)"
+        panel: "0 12px 40px rgba(31, 25, 45, 0.055)"
       }
     }
   },
