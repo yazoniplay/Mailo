@@ -31,6 +31,10 @@ jobs:
         run: test -f package.json && test -f tsconfig.json
       - name: Install dependencies
         run: npm install
+      - name: Dependency audit
+        run: |
+          npm audit --json > npm-audit.json || true
+          cat npm-audit.json
       - name: Provider retry tests
         run: npm test
       - name: TypeScript validation
