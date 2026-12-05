@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getGoogleAccessToken, GoogleReauthorizationRequired } from "@/lib/email/google-token";
 import { sendIdempotently } from "@/lib/email/send-idempotently.mjs";
+import { GMAIL_SEND_SCOPE } from "@/lib/email/google-oauth";
 
 export const runtime = "nodejs";
 
@@ -58,8 +59,8 @@ export async function POST(request: Request) {
     if (input.accountId) accountQuery = accountQuery.eq("id", input.accountId);
     const { data: account } = await accountQuery.order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (!account) return NextResponse.json({ error: "Connect a Gmail account first." }, { status: 404 });
-    if (!account.granted_scopes.includes("https://www.googleapis.com/auth/gmail.modify")) {
-      return NextResponse.json({ error: "Reconnect Gmail to enable sending and mailbox actions." }, { status: 409 });
+    if (!account.granted_scopes.includes(GMAIL_SEND_SCOPE)) {
+      return NextResponse.json({ error: "Reconnect Gmail and grant the Gmail send permission before sending." }, { status: 409, headers: { "cache-control": "no-store" } });
     }
 
     const accessToken = await getGoogleAccessToken(admin, user.id, account.id);
