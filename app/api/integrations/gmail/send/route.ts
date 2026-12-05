@@ -167,6 +167,9 @@ export async function POST(request: Request) {
     if (result.status === "failed") {
       return NextResponse.json({ error: providerErrorMessage || "Gmail rejected the message. Review it and try again.", code: "SEND_REJECTED" }, { status: 502 });
     }
+    if (result.status !== "sent") {
+      return NextResponse.json({ error: "The send request could not be confirmed safely.", code: "SEND_PENDING" }, { status: 409 });
+    }
     return NextResponse.json({ ok: true, messageId: result.messageId, replayed: result.replayed });
   } catch (error) {
     if (error instanceof GoogleReauthorizationRequired) {
