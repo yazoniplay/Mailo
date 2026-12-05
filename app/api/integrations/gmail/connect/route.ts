@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { createOAuthProof, getGoogleCallbackUrl, getGoogleOAuthConfig, GMAIL_MODIFY_SCOPE } from "@/lib/email/google-oauth";
+import { createOAuthProof, getGoogleCallbackUrl, getGoogleOAuthConfig, GMAIL_MODIFY_SCOPE, GMAIL_SEND_SCOPE } from "@/lib/email/google-oauth";
 
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
   authorize.searchParams.set("client_id", config.clientId);
   authorize.searchParams.set("redirect_uri", getGoogleCallbackUrl(request.nextUrl.origin));
   authorize.searchParams.set("response_type", "code");
-  authorize.searchParams.set("scope", `openid email profile ${GMAIL_MODIFY_SCOPE}`);
+  authorize.searchParams.set("scope", `openid email profile ${GMAIL_MODIFY_SCOPE} ${GMAIL_SEND_SCOPE}`);
   authorize.searchParams.set("access_type", "offline");
   authorize.searchParams.set("prompt", "consent");
   authorize.searchParams.set("include_granted_scopes", "true");
