@@ -3,7 +3,7 @@ import "server-only";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { getGoogleAccessToken, GoogleReauthorizationRequired } from "@/lib/email/google-token";
 import { fetchWithProviderRetry } from "@/lib/email/provider-fetch.mjs";
-import { fetchIndependently } from "@/lib/email/fetch-independently.mjs";
+import { processGmailBatch } from "@/lib/email/process-gmail-batch.mjs";
 import { persistGmailSyncState } from "@/lib/email/persist-gmail-sync-state.mjs";
 
 type AdminClient = ReturnType<typeof createAdminClient>;
@@ -61,10 +61,19 @@ export async function syncGmailAccount(admin: AdminClient, userId: string, accou
   const list = await listResponse.json() as GmailList;
   const ids = (list.messages ?? []).slice(0, 50);
 
-  const normalized: Record<string, unknown>[] = [];
-  const failedMessageIds: string[] = [];
-  for (let offset = 0; offset < ids.length; offset += 5) {
-    const batchResults = await fetchIndependently(ids.slice(offset, offset + 5), async ({ id }) => {
+  const processed = await processGmailBatch({
+    items: ids,
+    loadDeadLetterIds: async (items) => {
+      if (!items.length) return [];
+      const { data, error } = await admin.from("email_sync_dead_letters")
+        .select("provider_message_id")
+        .eq("account_id", accountId)
+        .eq("status", "dead_letter")
+        .in("provider_message_id", items.map((item) => item.id));
+      if (error) throw new Error("Could not load Gmail dead-letter records.");
+      return (data ?? []).map((row) => row.provider_message_id);
+    },
+    fetchOne: async ({ id }) => {
       const response = await fetchWithProviderRetry("https://gmail.googleapis.com/gmail/v1/users/me/messages/" + encodeURIComponent(id) + "?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Subject&metadataHeaders=Date", {
         headers: { authorization: "Bearer " + accessToken },
         cache: "no-store",
@@ -94,20 +103,42 @@ export async function syncGmailAccount(admin: AdminClient, userId: string, accou
         folder_ids: labels,
         labels,
       };
-    }, ({ id }, error) => {
+    },
+    recordFailure: async ({ id }, error) => {
       if (error instanceof GoogleReauthorizationRequired) throw error;
-      failedMessageIds.push(id);
-      console.warn("[gmail-sync] message fetch failed after isolated retries", {
+      const errorMessage = error instanceof Error ? error.message : "Unknown Gmail fetch failure";
+      const { data, error: recordError } = await admin.rpc("record_email_sync_failure", {
+        p_account_id: accountId,
+        p_user_id: userId,
+        p_provider_message_id: id,
+        p_error_code: error instanceof Error && /404/.test(error.message) ? "MESSAGE_NOT_FOUND" : "MESSAGE_FETCH_FAILED",
+        p_error_message: errorMessage.slice(0, 500),
+        p_max_attempts: 3,
+      });
+      if (recordError) throw new Error("Could not persist Gmail dead-letter attempt.");
+      const outcome = Array.isArray(data) ? data[0] : data;
+      if (!outcome || !["retrying", "dead_letter"].includes(outcome.status)) {
+        throw new Error("Gmail dead-letter recorder returned an invalid status.");
+      }
+      console.warn("[gmail-sync] message fetch failed", {
         accountId,
         providerMessageId: id,
-        error: error instanceof Error ? error.message : "Unknown provider error",
+        attempts: outcome.attempt_count,
+        status: outcome.status,
+        error: errorMessage,
       });
-    });
-    for (const result of batchResults) {
-      if (result.ok) normalized.push(result.value);
-    }
-  }
-
+      return { status: outcome.status };
+    },
+    clearFailure: async ({ id }) => {
+      const { error } = await admin.from("email_sync_dead_letters")
+        .delete()
+        .eq("account_id", accountId)
+        .eq("provider_message_id", id)
+        .eq("status", "retrying");
+      if (error) throw new Error("Could not clear recovered Gmail fetch failure.");
+    },
+  });
+  const normalized = processed.messages as Record<string, unknown>[];
   if (normalized.length) {
     const { error } = await admin.from("email_messages").upsert(normalized, { onConflict: "account_id,provider_message_id" });
     if (error) throw new Error("Could not persist synchronized Gmail messages.");
@@ -119,7 +150,8 @@ export async function syncGmailAccount(admin: AdminClient, userId: string, accou
     userId,
     syncedAt,
     cursor: list.nextPageToken ?? null,
-    failedCount: failedMessageIds.length,
+    retryingCount: processed.retryingCount,
+    deadLetterCount: processed.deadLetterCount,
     updateAccount: async (payload) => await admin.from("email_accounts").update(payload)
       .eq("id", accountId).eq("user_id", userId),
     upsertSyncState: async (payload) => await admin.from("email_sync_state").upsert(payload, { onConflict: "account_id" }),
@@ -128,8 +160,9 @@ export async function syncGmailAccount(admin: AdminClient, userId: string, accou
   return {
     account: account.email_address,
     synced: normalized.length,
-    failed: failedMessageIds.length,
-    failedMessageIds,
+    failed: processed.failedMessageIds.length,
+    failedMessageIds: processed.failedMessageIds,
+    deadLettered: processed.deadLetterCount,
     syncStatus: state.syncStatus,
     syncedAt,
   };
