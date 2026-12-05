@@ -387,9 +387,13 @@ export default function InboxPage() {
       });
       const result = await response.json() as { error?: string; code?: string; replayed?: boolean };
       if (!response.ok) {
-        if (result.code === "SEND_UNCONFIRMED") {
-          setSendWarning("Mailo could not confirm whether this message was sent. Check your Sent folder before trying again. Mailo will not resend it automatically.");
-          notify("Delivery could not be confirmed. Check Sent before retrying.");
+        if (result.code === "SEND_PENDING" || result.code === "SEND_UNCONFIRMED") {
+          setSendWarning(result.code === "SEND_UNCONFIRMED"
+            ? "Mailo could not confirm whether this message was sent after checking Gmail. Check your Sent folder before trying again. Mailo will not resend it automatically."
+            : "Mailo has not confirmed whether Gmail accepted this message yet. Do not send it again while Mailo checks. Check your Sent folder for the message.");
+          notify(result.code === "SEND_UNCONFIRMED"
+            ? "Delivery could not be confirmed. Check Sent before retrying."
+            : "Send status is pending. Check Sent; do not retry yet.");
           return;
         }
         if (result.code === "IDEMPOTENCY_KEY_REUSED") {
