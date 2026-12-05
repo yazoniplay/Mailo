@@ -33,6 +33,7 @@ jobs:
         run: npm install
       - name: Dependency audit
         run: |
+          npm audit || true
           npm audit --json > npm-audit.json || true
           cat npm-audit.json
       - name: Provider retry tests
