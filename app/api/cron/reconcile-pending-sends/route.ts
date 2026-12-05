@@ -59,7 +59,7 @@ async function run(request: Request) {
     .lt("created_at", staleBefore)
     .or(`last_reconciled_at.is.null,last_reconciled_at.lt.${retryBefore}`)
     .order("created_at", { ascending: true })
-    .limit(50);
+    .limit(10);
 
   if (error) return NextResponse.json({ error: "Could not load pending send requests." }, { status: 500 });
 
