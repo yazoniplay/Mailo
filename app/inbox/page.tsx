@@ -371,17 +371,29 @@ export default function InboxPage() {
       const payload = { accountId, to: composeTo, cc: composeCc, bcc: composeBcc, subject: composeSubject, body: composeBody };
       const fingerprint = JSON.stringify(payload);
       const existing = sendIdempotencyRef.current;
-      const idempotencyKey = existing?.fingerprint === fingerprint ? existing.key : crypto.randomUUID();
+      let storedKey: string | null = null;
+      try { storedKey = sessionStorage.getItem("mailo:send-idempotency-key"); } catch {}
+      const idempotencyKey = existing?.fingerprint === fingerprint
+        ? existing.key
+        : storedKey ?? crypto.randomUUID();
       sendIdempotencyRef.current = { fingerprint, key: idempotencyKey };
+      try { sessionStorage.setItem("mailo:send-idempotency-key", idempotencyKey); } catch {}
       const response = await fetch("/api/integrations/gmail/send", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ ...payload, idempotencyKey }),
       });
-      const result = await response.json() as { error?: string; code?: string };
-      if (!response.ok) throw new Error(result.error ?? "Message could not be sent.");
-      notify(result && "replayed" in result && result.replayed ? "Email was already sent successfully." : "Email sent successfully.");
+      const result = await response.json() as { error?: string; code?: string; replayed?: boolean };
+      if (!response.ok) {
+        if (result.code === "IDEMPOTENCY_KEY_REUSED") {
+          sendIdempotencyRef.current = null;
+          try { sessionStorage.removeItem("mailo:send-idempotency-key"); } catch {}
+        }
+        throw new Error(result.error ?? "Message could not be sent.");
+      }
+      notify(result.replayed ? "Email was already sent successfully." : "Email sent successfully.");
       sendIdempotencyRef.current = null;
+      try { sessionStorage.removeItem("mailo:send-idempotency-key"); } catch {}
       setComposeOpen(false);
       setComposeTo(""); setComposeCc(""); setComposeBcc(""); setComposeSubject(""); setComposeBody("");
       await loadMessages(true);
