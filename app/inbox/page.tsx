@@ -134,6 +134,7 @@ export default function InboxPage() {
   const [composeSubject, setComposeSubject] = useState("");
   const [composeBody, setComposeBody] = useState("");
   const [sending, setSending] = useState(false);
+  const [sendWarning, setSendWarning] = useState("");
   const sendIdempotencyRef = useRef<{ fingerprint: string; key: string } | null>(null);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   const [tasks, setTasks] = useState<LocalTask[]>([]);
@@ -367,6 +368,7 @@ export default function InboxPage() {
     event.preventDefault();
     if (!accountId || !canWrite) { notify("Reconnect Gmail with full permissions before sending."); return; }
     setSending(true);
+    setSendWarning("");
     try {
       const payload = { accountId, to: composeTo, cc: composeCc, bcc: composeBcc, subject: composeSubject, body: composeBody };
       const fingerprint = JSON.stringify(payload);
@@ -385,6 +387,11 @@ export default function InboxPage() {
       });
       const result = await response.json() as { error?: string; code?: string; replayed?: boolean };
       if (!response.ok) {
+        if (result.code === "SEND_UNCONFIRMED") {
+          setSendWarning("Mailo could not confirm whether this message was sent. Check your Sent folder before trying again. Mailo will not resend it automatically.");
+          notify("Delivery could not be confirmed. Check Sent before retrying.");
+          return;
+        }
         if (result.code === "IDEMPOTENCY_KEY_REUSED") {
           sendIdempotencyRef.current = null;
           try { sessionStorage.removeItem("mailo:send-idempotency-key"); } catch {}
@@ -779,6 +786,7 @@ export default function InboxPage() {
       {composeOpen && <div className="compose-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setComposeOpen(false); }}>
         <form className="compose-window" onSubmit={(event) => void sendMessage(event)}>
           <header className="compose-header"><div><Mail size={17} /><strong>New message</strong></div><button type="button" onClick={() => setComposeOpen(false)} aria-label="Close composer"><X size={17} /></button></header>
+          {sendWarning && <div className="compose-unconfirmed-note" role="alert" aria-live="assertive"><CircleAlert size={16} /><span>{sendWarning}</span><a href="https://mail.google.com/mail/u/0/#sent" target="_blank" rel="noreferrer">Open Sent folder</a></div>}
           {!canWrite && <div className="compose-permission-note">Reconnect Gmail with full permissions before you can send.</div>}
           <label className="compose-field"><span>To</span><input autoFocus value={composeTo} onChange={(event) => setComposeTo(event.target.value)} placeholder="name@example.com" required /></label>
           <label className="compose-field"><span>Cc</span><input value={composeCc} onChange={(event) => setComposeCc(event.target.value)} placeholder="Optional" /></label>
