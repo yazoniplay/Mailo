@@ -102,3 +102,23 @@ test("allows a definitive provider rejection to be retried with the same unchang
   assert.deepEqual(await sendIdempotently(input), { status: "sent", messageId: "gmail-message-2", replayed: false });
   assert.equal(providerSendCalls, 2);
 });
+
+test("an unconfirmed send is terminal and cannot be sent again automatically", async () => {
+  const store = createStore();
+  store.records.set("key-unconfirmed", {
+    status: "unconfirmed",
+    requestHash: "same-message",
+    messageId: null,
+  });
+  let providerSendCalls = 0;
+  const result = await sendIdempotently({
+    requestHash: "same-message",
+    reserve: () => store.reserve("key-unconfirmed", "same-message"),
+    claimFailed: async () => true,
+    send: async () => { providerSendCalls += 1; return { ok: true, messageId: "should-not-send" }; },
+    markSent: async () => {},
+    markFailed: async () => {},
+  });
+  assert.deepEqual(result, { status: "unconfirmed" });
+  assert.equal(providerSendCalls, 0);
+});
