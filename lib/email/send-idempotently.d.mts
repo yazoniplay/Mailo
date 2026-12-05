@@ -2,7 +2,7 @@ export interface SendIdempotentlyInput {
   requestHash: string;
   reserve: () => Promise<{
     created: boolean;
-    status?: "pending" | "sent" | "failed";
+    status?: "pending" | "sent" | "failed" | "unconfirmed";
     requestHash?: string;
     messageId?: string | null;
   }>;
@@ -18,6 +18,6 @@ export interface SendIdempotentlyInput {
 }
 export type SendIdempotentlyResult =
   | { status: "sent"; messageId: string | null; replayed: boolean }
-  | { status: "pending" | "conflict" }
+  | { status: "pending" | "conflict" | "unconfirmed" }
   | { status: "failed"; errorStatus: number | null };
 export declare function sendIdempotently(input: SendIdempotentlyInput): Promise<SendIdempotentlyResult>;
