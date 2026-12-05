@@ -21,8 +21,7 @@ function isAuthorized(request: Request) {
 }
 
 async function findSentMessage(accessToken: string, messageIdHeader: string) {
-  const messageId = messageIdHeader.replace(/^<|>$/g, "");
-  const query = `in:sent rfc822msgid:${messageId}`;
+  const query = `in:sent rfc822msgid:${messageIdHeader}`;
   const listResponse = await fetchWithProviderRetry(
     "https://gmail.googleapis.com/gmail/v1/users/me/messages?q=" + encodeURIComponent(query) + "&maxResults=5",
     { headers: { authorization: "Bearer " + accessToken }, cache: "no-store" },
