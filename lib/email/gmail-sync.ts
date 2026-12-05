@@ -120,9 +120,9 @@ export async function syncGmailAccount(admin: AdminClient, userId: string, accou
     syncedAt,
     cursor: list.nextPageToken ?? null,
     failedCount: failedMessageIds.length,
-    updateAccount: (payload) => admin.from("email_accounts").update(payload)
+    updateAccount: async (payload) => await admin.from("email_accounts").update(payload)
       .eq("id", accountId).eq("user_id", userId),
-    upsertSyncState: (payload) => admin.from("email_sync_state").upsert(payload, { onConflict: "account_id" }),
+    upsertSyncState: async (payload) => await admin.from("email_sync_state").upsert(payload, { onConflict: "account_id" }),
   });
 
   return {
