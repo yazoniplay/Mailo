@@ -31,6 +31,8 @@ jobs:
         run: test -f package.json && test -f tsconfig.json
       - name: Install dependencies
         run: npm install
+      - name: PostCSS dependency tree
+        run: npm ls postcss
       - name: Dependency audit
         run: |
           npm audit || true
