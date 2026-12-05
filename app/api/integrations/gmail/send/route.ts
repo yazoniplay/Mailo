@@ -66,6 +66,7 @@ export async function POST(request: Request) {
     const requestHash = createHash("sha256").update(JSON.stringify({
       accountId: account.id, to, cc, bcc, subject, body,
     })).digest("hex");
+    const messageIdHeader = `<mailo.${input.idempotencyKey}@mailo.app>`;
     let reservationId = "";
     let providerErrorMessage = "";
 
@@ -78,9 +79,10 @@ export async function POST(request: Request) {
             account_id: account.id,
             idempotency_key: input.idempotencyKey,
             request_hash: requestHash,
+            message_id_header: messageIdHeader,
             status: "pending",
           })
-          .select("id,status,request_hash,provider_message_id")
+          .select("id,status,request_hash,provider_message_id,message_id_header,created_at,reconciliation_attempts,last_reconciled_at")
           .maybeSingle();
 
         if (!insertError && inserted) {
@@ -121,6 +123,7 @@ export async function POST(request: Request) {
           ...(cc.length ? [`Cc: ${cc.join(", ")}`] : []),
           ...(bcc.length ? [`Bcc: ${bcc.join(", ")}`] : []),
           `Subject: =?UTF-8?B?${Buffer.from(subject, "utf8").toString("base64")}?=`,
+          `Message-ID: ${messageIdHeader}`,
           "MIME-Version: 1.0",
           "Content-Type: text/plain; charset=UTF-8",
           "Content-Transfer-Encoding: base64",
@@ -163,6 +166,9 @@ export async function POST(request: Request) {
     }
     if (result.status === "pending") {
       return NextResponse.json({ error: "The previous send attempt may still be processing. Mailo will not send it again automatically.", code: "SEND_PENDING" }, { status: 409 });
+    }
+    if (result.status === "unconfirmed") {
+      return NextResponse.json({ error: "Gmail Sent did not confirm this message after repeated checks. It was not resent. Check Sent manually before creating a new send.", code: "SEND_UNCONFIRMED" }, { status: 409 });
     }
     if (result.status === "failed") {
       return NextResponse.json({ error: providerErrorMessage || "Gmail rejected the message. Review it and try again.", code: "SEND_REJECTED" }, { status: 502 });
