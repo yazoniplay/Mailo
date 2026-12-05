@@ -45,9 +45,8 @@ export async function syncGmailAccount(admin: AdminClient, userId: string, accou
     const googleError = failure?.error;
     const reason = googleError?.errors?.[0]?.reason ?? googleError?.status ?? "";
     const detail = typeof googleError?.message === "string"
-      ? googleError.message.replace(/[\\r\
-\\t]+/g, " ").slice(0, 220)
-      : "Google did not provide an error description.";
+      ? googleError.message.replace(/[\r\n\t]+/g, " ").slice(0, 220)
+      : "Google did not provide an error description.";ion.";
     if (listResponse.status === 401) {
       await admin.from("email_accounts").update({ connection_status: "reauthorization_required" }).eq("id", accountId).eq("user_id", userId);
       throw new GoogleReauthorizationRequired();
