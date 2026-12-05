@@ -3,6 +3,8 @@ import "server-only";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { getGoogleAccessToken, GoogleReauthorizationRequired } from "@/lib/email/google-token";
 import { fetchWithProviderRetry } from "@/lib/email/provider-fetch.mjs";
+import { fetchIndependently } from "@/lib/email/fetch-independently.mjs";
+import { persistGmailSyncState } from "@/lib/email/persist-gmail-sync-state.mjs";
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 type GmailList = { messages?: { id: string; threadId?: string }[]; nextPageToken?: string };
@@ -60,10 +62,11 @@ export async function syncGmailAccount(admin: AdminClient, userId: string, accou
   const ids = (list.messages ?? []).slice(0, 50);
 
   const normalized: Record<string, unknown>[] = [];
+  const failedMessageIds: string[] = [];
   for (let offset = 0; offset < ids.length; offset += 5) {
-    const batch = await Promise.all(ids.slice(offset, offset + 5).map(async ({ id }) => {
-      const response = await fetchWithProviderRetry(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(id)}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Subject&metadataHeaders=Date`, {
-        headers: { authorization: `Bearer ${accessToken}` },
+    const batchResults = await fetchIndependently(ids.slice(offset, offset + 5), async ({ id }) => {
+      const response = await fetchWithProviderRetry("https://gmail.googleapis.com/gmail/v1/users/me/messages/" + encodeURIComponent(id) + "?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Subject&metadataHeaders=Date", {
+        headers: { authorization: "Bearer " + accessToken },
         cache: "no-store",
       });
       if (!response.ok) {
@@ -71,7 +74,7 @@ export async function syncGmailAccount(admin: AdminClient, userId: string, accou
           await admin.from("email_accounts").update({ connection_status: "reauthorization_required" }).eq("id", accountId).eq("user_id", userId);
           throw new GoogleReauthorizationRequired();
         }
-        throw new Error(`Gmail message fetch failed (HTTP ${response.status}) for a message in this sync batch.`);
+        throw new Error("Gmail message fetch failed (HTTP " + response.status + ") after provider retries.");
       }
       const message = await response.json() as GmailMessage;
       const labels = message.labelIds ?? [];
@@ -91,8 +94,18 @@ export async function syncGmailAccount(admin: AdminClient, userId: string, accou
         folder_ids: labels,
         labels,
       };
-    }));
-    normalized.push(...batch.filter((item): item is NonNullable<typeof item> => item !== null));
+    }, ({ id }, error) => {
+      if (error instanceof GoogleReauthorizationRequired) throw error;
+      failedMessageIds.push(id);
+      console.warn("[gmail-sync] message fetch failed after isolated retries", {
+        accountId,
+        providerMessageId: id,
+        error: error instanceof Error ? error.message : "Unknown provider error",
+      });
+    });
+    for (const result of batchResults) {
+      if (result.ok) normalized.push(result.value);
+    }
   }
 
   if (normalized.length) {
@@ -101,19 +114,23 @@ export async function syncGmailAccount(admin: AdminClient, userId: string, accou
   }
 
   const syncedAt = new Date().toISOString();
-  const { error: accountUpdateError } = await admin.from("email_accounts").update({ last_synced_at: syncedAt, connection_status: "connected" })
-    .eq("id", accountId).eq("user_id", userId);
-  if (accountUpdateError) throw new Error("Messages synced, but the account sync timestamp could not be saved.");
-  const { error: syncStateError } = await admin.from("email_sync_state").upsert({
-    account_id: accountId,
-    user_id: userId,
-    sync_cursor: list.nextPageToken ?? null,
-    sync_status: "healthy",
-    last_attempt_at: syncedAt,
-    last_success_at: syncedAt,
-    last_error_code: null,
-  }, { onConflict: "account_id" });
-  if (syncStateError) throw new Error("Messages synced, but the sync status could not be saved.");
+  const state = await persistGmailSyncState({
+    accountId,
+    userId,
+    syncedAt,
+    cursor: list.nextPageToken ?? null,
+    failedCount: failedMessageIds.length,
+    updateAccount: (payload) => admin.from("email_accounts").update(payload)
+      .eq("id", accountId).eq("user_id", userId),
+    upsertSyncState: (payload) => admin.from("email_sync_state").upsert(payload, { onConflict: "account_id" }),
+  });
 
-  return { account: account.email_address, synced: normalized.length, syncedAt };
+  return {
+    account: account.email_address,
+    synced: normalized.length,
+    failed: failedMessageIds.length,
+    failedMessageIds,
+    syncStatus: state.syncStatus,
+    syncedAt,
+  };
 }
