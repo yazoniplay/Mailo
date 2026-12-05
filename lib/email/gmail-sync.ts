@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { createAdminClient } from "@/lib/supabase/admin";
-import { getGoogleAccessToken } from "@/lib/email/google-token";
+import { getGoogleAccessToken, GoogleReauthorizationRequired } from "@/lib/email/google-token";
 import { fetchWithProviderRetry } from "@/lib/email/provider-fetch.mjs";
 
 type AdminClient = ReturnType<typeof createAdminClient>;
@@ -49,7 +49,8 @@ export async function syncGmailAccount(admin: AdminClient, userId: string, accou
 \\t]+/g, " ").slice(0, 220)
       : "Google did not provide an error description.";
     if (listResponse.status === 401) {
-      throw new Error("Gmail authorization expired. Reconnect your Google account, then try syncing again.");
+      await admin.from("email_accounts").update({ connection_status: "reauthorization_required" }).eq("id", accountId).eq("user_id", userId);
+      throw new GoogleReauthorizationRequired();
     }
     if (listResponse.status === 403 && /insufficientPermissions|ACCESS_TOKEN_SCOPE_INSUFFICIENT/i.test(reason + " " + detail)) {
       throw new Error("Gmail access is missing the required permission. Reconnect Google and approve Mailo's Gmail access.");
@@ -67,7 +68,10 @@ export async function syncGmailAccount(admin: AdminClient, userId: string, accou
         cache: "no-store",
       });
       if (!response.ok) {
-        if (response.status === 401) throw new Error("Gmail authorization expired during message sync. Reconnect your Google account.");
+        if (response.status === 401) {
+          await admin.from("email_accounts").update({ connection_status: "reauthorization_required" }).eq("id", accountId).eq("user_id", userId);
+          throw new GoogleReauthorizationRequired();
+        }
         throw new Error(`Gmail message fetch failed (HTTP ${response.status}) for a message in this sync batch.`);
       }
       const message = await response.json() as GmailMessage;
