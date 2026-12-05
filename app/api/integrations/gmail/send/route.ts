@@ -16,11 +16,11 @@ type SendInput = {
   subject?: string;
   body?: string;
 };
-const EMAIL = /^[^\\s<>@]+@[^\\s<>@]+\\.[^\\s<>@]+$/;
+const EMAIL = /^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function headerValue(value: string) {
-  return value.replace(/[\\r\\n]+/g, " ").trim();
+  return value.replace(/[\r\n]+/g, " ").trim();
 }
 function parseRecipients(value: string) {
   const addresses = value.split(/[;,]/).map((part) => part.trim()).filter(Boolean);
@@ -128,7 +128,7 @@ export async function POST(request: Request) {
           "Content-Type: text/plain; charset=UTF-8",
           "Content-Transfer-Encoding: base64",
         ];
-        const raw = Buffer.from(headers.join("\\r\\n") + "\\r\\n\\r\\n" + Buffer.from(body, "utf8").toString("base64"), "utf8").toString("base64url");
+        const raw = Buffer.from(headers.join("\r\n") + "\r\n\r\n" + Buffer.from(body, "utf8").toString("base64"), "utf8").toString("base64url");
         const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
           method: "POST",
           headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
