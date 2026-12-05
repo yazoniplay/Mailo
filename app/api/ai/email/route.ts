@@ -94,7 +94,13 @@ export async function POST(request: Request) {
       if (!listResponse.ok) {
         const payload = await listResponse.json().catch(() => null) as { error?: { message?: string } } | null;
         console.error("[Mailo AI Search] Gmail search rejected", { status: listResponse.status, message: payload?.error?.message?.slice(0, 180) || "unknown" });
-        throw new Error("Gmail could not search this mailbox. Reconnect your account if the problem continues.");
+        if (listResponse.status === 401 || listResponse.status === 403) {
+          return NextResponse.json({ error: "Gmail denied mailbox search. Reconnect your Google account and review the requested mail permissions." }, { status: 409 });
+        }
+        if (listResponse.status === 429) {
+          return NextResponse.json({ error: "Gmail is temporarily limiting mailbox searches. Wait a moment and try again." }, { status: 503 });
+        }
+        return NextResponse.json({ error: "Gmail could not search this mailbox right now. Try again shortly." }, { status: 502 });
       }
       const searchList = await listResponse.json() as GmailSearchList;
       const found = (searchList.messages ?? []).slice(0, 10);
