@@ -2275,3 +2275,30 @@ html[data-theme="dark"] .mailo-search-result{border-color:rgba(169,154,203,.13);
 html[data-theme="dark"] .mailo-search-result strong{color:#e0d9eb}
 html[data-theme="dark"] .mailo-search-result span,html[data-theme="dark"] .mailo-search-result p{color:#a8a0b7}
 html[data-theme="dark"] .mailo-search-result>a{border-color:rgba(169,154,203,.17);background:#2a2040;color:#c0ade6}
+
+
+/* Mailo AI workspace: primary actions first, secondary tools collapsed */
+.mailo-ai-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mailo-ai-tools>button{min-height:54px;padding:10px 11px}
+.mailo-ai-more{margin-top:9px;border:1px solid #e8e3f0;border-radius:10px;background:rgba(255,255,255,.55)}
+.mailo-ai-more>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 11px;color:#5d4a84;font-size:10px;font-weight:750;cursor:pointer;list-style:none}
+.mailo-ai-more>summary::-webkit-details-marker{display:none}
+.mailo-ai-more>summary:after{content:"+";font-size:15px;line-height:1}
+.mailo-ai-more[open]>summary:after{content:"−"}
+.mailo-ai-more>summary span{color:#8b8598;font-size:8px;font-weight:500;text-align:right}
+.mailo-ai-tools-secondary{padding:0 9px 9px;gap:7px}
+.mailo-ai-translate-control{display:flex;align-items:stretch;gap:6px;min-width:0}
+.mailo-ai-translate-control>input{width:74px;min-width:0;height:auto;min-height:52px;padding:0 8px;font-size:9px}
+.mailo-ai-translate-control>button{flex:1;min-width:0;min-height:52px;padding:9px;gap:7px}
+.mailo-ai-translate-control>button strong{font-size:9px}
+.mailo-ai-translate-control>button small{font-size:8px}
+html[data-theme="dark"] .mailo-ai-more{border-color:rgba(169,154,203,.16);background:rgba(18,11,34,.4)}
+html[data-theme="dark"] .mailo-ai-more>summary{color:#c6b5e8}
+html[data-theme="dark"] .mailo-ai-more>summary span{color:#a29bb2}
+@media(max-width:560px){
+  .mailo-ai-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mailo-ai-tools>button{min-height:52px;padding:8px}
+  .mailo-ai-more>summary{font-size:9px}
+  .mailo-ai-translate-control>input{width:66px;min-height:48px}
+  .mailo-ai-translate-control>button{min-height:48px;padding:7px}
+}
