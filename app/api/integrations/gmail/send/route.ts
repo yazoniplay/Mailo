@@ -1,15 +1,26 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getGoogleAccessToken, GoogleReauthorizationRequired } from "@/lib/email/google-token";
+import { sendIdempotently } from "@/lib/email/send-idempotently.mjs";
 
 export const runtime = "nodejs";
 
-type SendInput = { accountId?: string; to?: string; cc?: string; bcc?: string; subject?: string; body?: string };
-const EMAIL = /^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/;
+type SendInput = {
+  accountId?: string;
+  idempotencyKey?: string;
+  to?: string;
+  cc?: string;
+  bcc?: string;
+  subject?: string;
+  body?: string;
+};
+const EMAIL = /^[^\\s<>@]+@[^\\s<>@]+\\.[^\\s<>@]+$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function headerValue(value: string) {
-  return value.replace(/[\r\n]+/g, " ").trim();
+  return value.replace(/[\\r\\n]+/g, " ").trim();
 }
 function parseRecipients(value: string) {
   const addresses = value.split(/[;,]/).map((part) => part.trim()).filter(Boolean);
@@ -27,6 +38,9 @@ export async function POST(request: Request) {
   let input: SendInput;
   try { input = await request.json() as SendInput; }
   catch { return NextResponse.json({ error: "Invalid request body." }, { status: 400 }); }
+  if (!input.idempotencyKey || !UUID.test(input.idempotencyKey)) {
+    return NextResponse.json({ error: "A valid client-generated idempotency key is required." }, { status: 400 });
+  }
 
   try {
     const to = parseRecipients(input.to ?? "");
@@ -49,32 +63,115 @@ export async function POST(request: Request) {
     }
 
     const accessToken = await getGoogleAccessToken(admin, user.id, account.id);
-    const headers = [
-      `To: ${to.join(", ")}`,
-      ...(cc.length ? [`Cc: ${cc.join(", ")}`] : []),
-      ...(bcc.length ? [`Bcc: ${bcc.join(", ")}`] : []),
-      `Subject: =?UTF-8?B?${Buffer.from(subject, "utf8").toString("base64")}?=`,
-      "MIME-Version: 1.0",
-      "Content-Type: text/plain; charset=UTF-8",
-      "Content-Transfer-Encoding: base64",
-    ];
-    const raw = Buffer.from(headers.join("\r\n") + "\r\n\r\n" + Buffer.from(body, "utf8").toString("base64"), "utf8").toString("base64url");
-    const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
-      method: "POST",
-      headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
-      body: JSON.stringify({ raw }),
-      cache: "no-store",
+    const requestHash = createHash("sha256").update(JSON.stringify({
+      accountId: account.id, to, cc, bcc, subject, body,
+    })).digest("hex");
+    let reservationId = "";
+    let providerErrorMessage = "";
+
+    const result = await sendIdempotently({
+      requestHash,
+      reserve: async () => {
+        const { data: inserted, error: insertError } = await admin.from("email_send_requests")
+          .insert({
+            user_id: user.id,
+            account_id: account.id,
+            idempotency_key: input.idempotencyKey,
+            request_hash: requestHash,
+            status: "pending",
+          })
+          .select("id,status,request_hash,provider_message_id")
+          .maybeSingle();
+
+        if (!insertError && inserted) {
+          reservationId = inserted.id;
+          return { created: true, status: inserted.status, requestHash: inserted.request_hash };
+        }
+        if (insertError?.code !== "23505") {
+          throw new Error("Could not reserve this send request safely.");
+        }
+
+        const { data: existing, error: lookupError } = await admin.from("email_send_requests")
+          .select("id,status,request_hash,provider_message_id")
+          .eq("user_id", user.id)
+          .eq("account_id", account.id)
+          .eq("idempotency_key", input.idempotencyKey)
+          .maybeSingle();
+        if (lookupError || !existing) throw new Error("Could not verify the previous send request.");
+        reservationId = existing.id;
+        return {
+          created: false,
+          status: existing.status,
+          requestHash: existing.request_hash,
+          messageId: existing.provider_message_id,
+        };
+      },
+      claimFailed: async () => {
+        const { data, error } = await admin.from("email_send_requests")
+          .update({ status: "pending", failure_status: null, updated_at: new Date().toISOString() })
+          .eq("id", reservationId)
+          .eq("status", "failed")
+          .select("id")
+          .maybeSingle();
+        return !error && Boolean(data);
+      },
+      send: async () => {
+        const headers = [
+          `To: ${to.join(", ")}`,
+          ...(cc.length ? [`Cc: ${cc.join(", ")}`] : []),
+          ...(bcc.length ? [`Bcc: ${bcc.join(", ")}`] : []),
+          `Subject: =?UTF-8?B?${Buffer.from(subject, "utf8").toString("base64")}?=`,
+          "MIME-Version: 1.0",
+          "Content-Type: text/plain; charset=UTF-8",
+          "Content-Transfer-Encoding: base64",
+        ];
+        const raw = Buffer.from(headers.join("\\r\\n") + "\\r\\n\\r\\n" + Buffer.from(body, "utf8").toString("base64"), "utf8").toString("base64url");
+        const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+          method: "POST",
+          headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
+          body: JSON.stringify({ raw }),
+          cache: "no-store",
+        });
+        if (!response.ok) {
+          const error = await response.json().catch(() => ({})) as { error?: { message?: string } };
+          providerErrorMessage = error.error?.message ?? "Gmail could not send this message.";
+          const definitiveFailure = response.status >= 400 && response.status < 500
+            && ![408, 425, 429].includes(response.status);
+          return { ok: false, definitiveFailure, errorStatus: response.status };
+        }
+        const sent = await response.json() as { id?: string };
+        return { ok: true, messageId: sent.id ?? null };
+      },
+      markSent: async (messageId) => {
+        const { error } = await admin.from("email_send_requests")
+          .update({ status: "sent", provider_message_id: messageId, failure_status: null, updated_at: new Date().toISOString() })
+          .eq("id", reservationId)
+          .eq("status", "pending");
+        if (error) throw new Error("Gmail accepted the message, but Mailo could not save its send receipt. The request is locked to prevent duplicate sending.");
+      },
+      markFailed: async (errorStatus) => {
+        const { error } = await admin.from("email_send_requests")
+          .update({ status: "failed", failure_status: errorStatus, updated_at: new Date().toISOString() })
+          .eq("id", reservationId)
+          .eq("status", "pending");
+        if (error) throw new Error("Gmail rejected the message, but Mailo could not update the send status.");
+      },
     });
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({})) as { error?: { message?: string } };
-      return NextResponse.json({ error: error.error?.message ?? "Gmail could not send this message." }, { status: 502 });
+
+    if (result.status === "conflict") {
+      return NextResponse.json({ error: "This idempotency key was already used for different message contents.", code: "IDEMPOTENCY_KEY_REUSED" }, { status: 409 });
     }
-    const sent = await response.json() as { id?: string };
-    return NextResponse.json({ ok: true, messageId: sent.id });
+    if (result.status === "pending") {
+      return NextResponse.json({ error: "The previous send attempt may still be processing. Mailo will not send it again automatically.", code: "SEND_PENDING" }, { status: 409 });
+    }
+    if (result.status === "failed") {
+      return NextResponse.json({ error: providerErrorMessage || "Gmail rejected the message. Review it and try again.", code: "SEND_REJECTED" }, { status: 502 });
+    }
+    return NextResponse.json({ ok: true, messageId: result.messageId, replayed: result.replayed });
   } catch (error) {
     if (error instanceof GoogleReauthorizationRequired) {
       return NextResponse.json({ error: error.message }, { status: 409 });
     }
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Could not send this message." }, { status: 400 });
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Could not send this message." }, { status: 502 });
   }
 }
