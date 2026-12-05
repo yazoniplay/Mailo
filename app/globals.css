@@ -1054,6 +1054,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .compose-header strong{color:#352854;font-size:12px}
 .compose-header button{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:10px;background:rgba(255,255,255,.8);color:#7b7291}
 .compose-permission-note{padding:10px 17px;background:#fff5e6;color:#9a743c;font-size:9px}
+.compose-unconfirmed-note{display:flex;align-items:flex-start;gap:9px;padding:12px 17px;border-bottom:1px solid #f1d2cd;background:#fff2ef;color:#a4473d;font-size:10px;line-height:1.55}
+.compose-unconfirmed-note>svg{flex:0 0 auto;margin-top:1px}
+.compose-unconfirmed-note>span{flex:1;min-width:0}
+.compose-unconfirmed-note a{flex:0 0 auto;color:#963c34;font-weight:750;text-decoration:underline;text-underline-offset:2px}
 .compose-field{display:flex;align-items:center;gap:12px;min-height:43px;padding:0 18px;border-bottom:1px solid rgba(143, 130, 172, .16)}
 .compose-field span{width:42px;color:#938ba6;font-size:10px}
 .compose-field input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#3a2e56;font-size:11px}
@@ -1107,6 +1111,8 @@ html[data-theme="dark"] .compose-header strong{color:#ded8ed}
 html[data-theme="dark"] .compose-field{border-color:rgba(196, 183, 225, .10)}
 html[data-theme="dark"] .compose-field span,html[data-theme="dark"] .compose-footer>span{color:#988eaf}
 html[data-theme="dark"] .compose-header button{background:rgba(255,255,255,.08);color:#bbb3ce}
+html[data-theme="dark"] .compose-unconfirmed-note{border-color:rgba(235,130,117,.2);background:rgba(130,48,42,.22);color:#ffb8ae}
+html[data-theme="dark"] .compose-unconfirmed-note a{color:#ffd0c9}
 html[data-theme="dark"] .settings-form-grid label{color:#a79ebb}
 html[data-theme="dark"] .provider-card-actions a,html[data-theme="dark"] .provider-card-actions button{border-color:rgba(196, 183, 225, .13);background:rgba(255,255,255,.05)}
 html[data-theme="dark"] .theme-choice{color:#bcb5ce}
@@ -2145,6 +2151,8 @@ html:not([data-theme="dark"]) .compose-header,html:not([data-theme="dark"]) .com
 html:not([data-theme="dark"]) .compose-header>div{color:#7356c3!important}
 html:not([data-theme="dark"]) .compose-header strong{color:#3b354e!important}
 html:not([data-theme="dark"]) .compose-header button{background:#f2eff8!important;color:#77718a!important}
+html:not([data-theme="dark"]) .compose-unconfirmed-note{border-color:#f1d2cd!important;background:#fff2ef!important;color:#a4473d!important}
+html:not([data-theme="dark"]) .compose-unconfirmed-note a{color:#963c34!important}
 html:not([data-theme="dark"]) .compose-field{border-color:#efecf3!important}
 html:not([data-theme="dark"]) .compose-field span,html:not([data-theme="dark"]) .compose-footer>span{color:#8c879b!important}
 html:not([data-theme="dark"]) .compose-field input,html:not([data-theme="dark"]) .compose-body{color:#302b43!important}
