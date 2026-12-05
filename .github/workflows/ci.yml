@@ -31,6 +31,8 @@ jobs:
         run: test -f package.json && test -f tsconfig.json
       - name: Install dependencies
         run: npm install
+      - name: Provider retry tests
+        run: npm test
       - name: TypeScript validation
         run: npm run typecheck
       - name: Production build

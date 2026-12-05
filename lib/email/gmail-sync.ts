@@ -2,6 +2,7 @@ import "server-only";
 
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { getGoogleAccessToken } from "@/lib/email/google-token";
+import { fetchWithProviderRetry } from "@/lib/email/provider-fetch.mjs";
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 type GmailList = { messages?: { id: string; threadId?: string }[]; nextPageToken?: string };
@@ -33,7 +34,7 @@ export async function syncGmailAccount(admin: AdminClient, userId: string, accou
   }
 
   const accessToken = await getGoogleAccessToken(admin, userId, accountId);
-  const listResponse = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=50&q=newer_than%3A30d", {
+  const listResponse = await fetchWithProviderRetry("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=50&q=newer_than%3A30d", {
     headers: { authorization: `Bearer ${accessToken}` },
     cache: "no-store",
   });
@@ -60,11 +61,11 @@ export async function syncGmailAccount(admin: AdminClient, userId: string, accou
   const normalized: Record<string, unknown>[] = [];
   for (let offset = 0; offset < ids.length; offset += 5) {
     const batch = await Promise.all(ids.slice(offset, offset + 5).map(async ({ id }) => {
-      const response = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(id)}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Subject&metadataHeaders=Date`, {
+      const response = await fetchWithProviderRetry(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(id)}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Subject&metadataHeaders=Date`, {
         headers: { authorization: `Bearer ${accessToken}` },
         cache: "no-store",
       });
-      if (!response.ok) return null;
+      if (!response.ok) {\n        if (response.status === 401) throw new Error("Gmail authorization expired during message sync. Reconnect your Google account.");\n        throw new Error(`Gmail message fetch failed (HTTP ${response.status}) for a message in this sync batch.`);\n      }
       const message = await response.json() as GmailMessage;
       const labels = message.labelIds ?? [];
       return {
