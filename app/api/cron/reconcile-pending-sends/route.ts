@@ -75,7 +75,7 @@ async function run(request: Request) {
         now,
         findSentMessage: (messageId) => findSentMessage(accessToken, messageId),
         markSent: async (providerMessageId, checkedAt) => {
-          const { error: updateError } = await admin.from("email_send_requests")
+          const { data, error: updateError } = await admin.from("email_send_requests")
             .update({
               status: "sent",
               provider_message_id: providerMessageId,
@@ -85,8 +85,12 @@ async function run(request: Request) {
               updated_at: checkedAt,
             })
             .eq("id", row.id)
-            .eq("status", "pending");
+            .eq("status", "pending")
+            .eq("reconciliation_attempts", row.reconciliation_attempts ?? 0)
+            .select("id")
+            .maybeSingle();
           if (updateError) throw new Error("Could not save reconciled Gmail send receipt.");
+          if (!data) throw new Error("Pending send changed during reconciliation; it will be checked again.");
         },
         recordNotFound: async ({ attempts, checkedAt, status, previousAttempts }) => {
           const { data, error: updateError } = await admin.from("email_send_requests")
