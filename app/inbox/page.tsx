@@ -160,6 +160,8 @@ export default function InboxPage() {
   const [askBusy, setAskBusy] = useState(false);
   const [askError, setAskError] = useState("");
   const [askMessages, setAskMessages] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
+  const [askSearchResults, setAskSearchResults] = useState<{ id: string; from: string; subject: string; date: string; snippet: string; reference: number }[]>([]);
+  const [askSearchQuery, setAskSearchQuery] = useState("");
 
   const loadMessages = useCallback(async (runSync = false) => {
     setError("");
@@ -516,17 +518,30 @@ export default function InboxPage() {
     if (!question || !accountId || askBusy) return;
     if (askScope === "selected" && !selected) { setAskError("Open an email first, or switch the context to Inbox."); return; }
     const ids = askScope === "selected" && selected ? [selected.id] : visibleMessages.slice(0, 10).map((message) => message.id);
-    if (!ids.length) return;
+    if (askScope === "selected" && !ids.length) return;
     setAskBusy(true);
     setAskError("");
     setAskMessages((current) => [...current, { role: "user", content: question }]);
     setAskInput("");
     try {
-      const response = await fetch("/api/ai/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accountId, messageIds: ids, action: "ask", question, scope: askScope, history: askMessages.slice(-8) }) });
-      const result = await response.json() as { answer?: string; error?: string };
+      const response = await fetch("/api/ai/email", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(askScope === "inbox"
+          ? { accountId, action: "search", question, history: askMessages.slice(-6) }
+          : { accountId, messageIds: ids, action: "ask", question, scope: askScope, history: askMessages.slice(-8) })
+      });
+      const result = await response.json() as {
+        answer?: string; error?: string; gmail_query?: string;
+        matches?: { id: string; from: string; subject: string; date: string; snippet: string; reference: number }[];
+      };
       if (!response.ok) throw new Error(result.error || "Mailo could not answer that question.");
       if (typeof result.answer !== "string" || !result.answer.trim()) throw new Error("Mailo returned an empty answer. Try rephrasing the question.");
       setAskMessages((current) => [...current, { role: "assistant", content: result.answer! }]);
+      if (askScope === "inbox") {
+        setAskSearchResults(result.matches ?? []);
+        setAskSearchQuery(result.gmail_query ?? "");
+      }
     } catch (error) {
       setAskError(error instanceof Error ? error.message : "Mailo could not answer that question.");
     } finally { setAskBusy(false); }
@@ -619,19 +634,26 @@ export default function InboxPage() {
             <>
               
               {activeView === "inbox" && (<section className="mailo-ask" aria-label="Ask Mailo">
-                  <div className="mailo-ask-heading"><div><strong><Sparkles size={14} /> Ask Mailo</strong><small>Ask anything about your inbox or a specific email.</small></div>
+                  <div className="mailo-ask-heading"><div><strong><Sparkles size={14} /> {askScope === "inbox" ? "AI Mailbox Search" : "Ask Mailo"}</strong><small>{askScope === "inbox" ? "Search your entire Gmail account using natural language." : "Ask anything about this email."}</small></div>
                     <div className="mailo-ask-scope" role="group" aria-label="Question context">
                       <button type="button" className={askScope === "selected" ? "active" : ""} onClick={() => setAskScope("selected")}>This email</button>
                       <button type="button" className={askScope === "inbox" ? "active" : ""} onClick={() => setAskScope("inbox")}>Inbox</button>
                     </div>
                   </div>
                   {askMessages.length > 0 && <div className="mailo-ask-thread" aria-live="polite">{askMessages.map((message, index) => <article className={"mailo-ask-message " + message.role} key={index}><span>{message.role === "user" ? "YOU" : "MAILO"}</span><MarkdownContent content={message.content} /></article>)}</div>}
+                  {askScope === "inbox" && askSearchResults.length > 0 && <div className="mailo-search-results">
+                    <div className="mailo-search-results-head"><strong>Matching emails</strong><span>{askSearchResults.length} shown · Gmail query: <code>{askSearchQuery}</code></span></div>
+                    {askSearchResults.map((item) => <article className="mailo-search-result" key={item.id}>
+                      <div><strong>[{item.reference}] {item.subject || "(no subject)"}</strong><span>{item.from}{item.date ? " · " + item.date : ""}</span><p>{item.snippet}</p></div>
+                      <a href={`https://mail.google.com/mail/u/0/#all/${encodeURIComponent(item.id)}`} target="_blank" rel="noreferrer" aria-label={`Open ${item.subject} in Gmail`}><MailOpen size={14}/></a>
+                    </article>)}
+                  </div>}
                   {askError && <p className="mailo-ai-error" role="alert">{askError}</p>}
                   <form className="mailo-ask-form" onSubmit={(event) => { event.preventDefault(); void askMailo(); }}>
-                    <input value={askInput} onChange={(event) => setAskInput(event.target.value)} placeholder={askScope === "selected" ? "Ask about this email…" : "Ask about your inbox…"} aria-label="Ask Mailo a question" maxLength={700} />
-                    <button type="submit" disabled={!askInput.trim() || askBusy || !accountId || (askScope === "selected" && !selected) || (askScope === "inbox" && !visibleMessages.length)} aria-label="Send question">{askBusy ? <RefreshCw size={15} className="spin" /> : <Send size={15} />}</button>
+                    <input value={askInput} onChange={(event) => setAskInput(event.target.value)} placeholder={askScope === "selected" ? "Ask about this email…" : "Try: Find the invoice from last month…"} aria-label="Ask Mailo a question" maxLength={700} />
+                    <button type="submit" disabled={!askInput.trim() || askBusy || !accountId || (askScope === "selected" && !selected) || (askScope === "inbox" && !messages.length)} aria-label="Send question">{askBusy ? <RefreshCw size={15} className="spin" /> : <Send size={15} />}</button>
                   </form>
-                  <small className="mailo-ask-footnote">{askScope === "selected" ? "Context: selected email" : "Context: up to 10 newest messages in this view"} · AI processing must be enabled in Privacy</small>
+                  <small className="mailo-ask-footnote">{askScope === "selected" ? "Context: selected email" : "Searches your Gmail mailbox, including archived mail · Shows up to 10 matching emails"} · AI processing must be enabled in Privacy</small>
                 </section> )}
               {activeView === "inbox" && visitReady && newUnreadMessages.length > 0 && <section className="welcome-back-card" aria-label="Welcome back briefing">
                 <div className="welcome-back-copy"><span className="welcome-back-eyebrow"><Sparkles size={13} /> MAILO AI BRIEFING</span><h2>Welcome back.</h2><p>{previousVisitAt ? "Here are the unread messages that arrived since your last visit." : "Here are your unread messages."}</p><div className="welcome-back-stats"><span><strong>{newUnreadMessages.length}</strong> new unread</span><i /> <span><strong>{unreadCount}</strong> unread</span></div></div>
