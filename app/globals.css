@@ -2252,3 +2252,26 @@ html[data-theme="dark"] .mailo-ai-translate-control>button{border-color:rgba(169
 html[data-theme="dark"] .mailo-ai-translate-control>button strong{color:#d8d2e7}
 html[data-theme="dark"] .mailo-ai-risk{border-color:rgba(169,154,203,.2);background:rgba(55,40,83,.42);color:#c6b5e8}
 @media(max-width:560px){.mailo-ai-translate-control>button{min-height:58px;padding:9px;gap:7px}.mailo-ai-translate-control>button strong{font-size:9px}.mailo-ai-translate-control>button small{font-size:8px}}
+
+
+/* AI mailbox search results */
+.mailo-search-results{display:grid;gap:7px;padding:10px;border:1px solid #e6e1ef;border-radius:11px;background:rgba(250,248,253,.86)}
+.mailo-search-results-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px}
+.mailo-search-results-head>strong{color:#493676;font-size:10px;font-weight:800}
+.mailo-search-results-head>span{color:#858091;font-size:8px;line-height:1.5}
+.mailo-search-results-head code{padding:2px 4px;border-radius:4px;background:#eeeaf5;color:#5e4a86;font-size:8px;overflow-wrap:anywhere}
+.mailo-search-result{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border:1px solid #e9e5ef;border-radius:8px;background:rgba(255,255,255,.9)}
+.mailo-search-result>div{display:grid;gap:4px;min-width:0}
+.mailo-search-result strong{color:#302641;font-size:9px;line-height:1.45;overflow-wrap:anywhere}
+.mailo-search-result span{color:#898493;font-size:8px;overflow-wrap:anywhere}
+.mailo-search-result p{margin:0;color:#6d6878;font-size:9px;line-height:1.45;overflow-wrap:anywhere}
+.mailo-search-result>a{display:grid;place-items:center;flex:0 0 29px;width:29px;height:29px;border:1px solid #e5dfef;border-radius:7px;background:#f7f4fb;color:#644b99;text-decoration:none}
+.mailo-search-result>a:hover{border-color:#b6a8d1;background:#eee8f8}
+html[data-theme="dark"] .mailo-search-results{border-color:rgba(169,154,203,.16);background:rgba(14,8,29,.54)}
+html[data-theme="dark"] .mailo-search-results-head>strong{color:#d7cdea}
+html[data-theme="dark"] .mailo-search-results-head>span{color:#a29bb2}
+html[data-theme="dark"] .mailo-search-results-head code{background:#2b2041;color:#c5b4e6}
+html[data-theme="dark"] .mailo-search-result{border-color:rgba(169,154,203,.13);background:rgba(29,21,49,.78)}
+html[data-theme="dark"] .mailo-search-result strong{color:#e0d9eb}
+html[data-theme="dark"] .mailo-search-result span,html[data-theme="dark"] .mailo-search-result p{color:#a8a0b7}
+html[data-theme="dark"] .mailo-search-result>a{border-color:rgba(169,154,203,.17);background:#2a2040;color:#c0ade6}

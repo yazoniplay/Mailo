@@ -521,6 +521,7 @@ export default function InboxPage() {
     if (askScope === "selected" && !ids.length) return;
     setAskBusy(true);
     setAskError("");
+    if (askScope === "inbox") { setAskSearchResults([]); setAskSearchQuery(""); }
     setAskMessages((current) => [...current, { role: "user", content: question }]);
     setAskInput("");
     try {
