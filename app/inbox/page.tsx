@@ -134,6 +134,7 @@ export default function InboxPage() {
   const [composeSubject, setComposeSubject] = useState("");
   const [composeBody, setComposeBody] = useState("");
   const [sending, setSending] = useState(false);
+  const sendIdempotencyRef = useRef<{ fingerprint: string; key: string } | null>(null);
   const [selectedRows, setSelectedRows] = useState<string[]>([]);
   const [tasks, setTasks] = useState<LocalTask[]>([]);
   const [tasksHydrated, setTasksHydrated] = useState(false);
@@ -367,14 +368,20 @@ export default function InboxPage() {
     if (!accountId || !canWrite) { notify("Reconnect Gmail with full permissions before sending."); return; }
     setSending(true);
     try {
+      const payload = { accountId, to: composeTo, cc: composeCc, bcc: composeBcc, subject: composeSubject, body: composeBody };
+      const fingerprint = JSON.stringify(payload);
+      const existing = sendIdempotencyRef.current;
+      const idempotencyKey = existing?.fingerprint === fingerprint ? existing.key : crypto.randomUUID();
+      sendIdempotencyRef.current = { fingerprint, key: idempotencyKey };
       const response = await fetch("/api/integrations/gmail/send", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ accountId, to: composeTo, cc: composeCc, bcc: composeBcc, subject: composeSubject, body: composeBody }),
+        body: JSON.stringify({ ...payload, idempotencyKey }),
       });
-      const result = await response.json() as { error?: string };
+      const result = await response.json() as { error?: string; code?: string };
       if (!response.ok) throw new Error(result.error ?? "Message could not be sent.");
-      notify("Email sent successfully.");
+      notify(result && "replayed" in result && result.replayed ? "Email was already sent successfully." : "Email sent successfully.");
+      sendIdempotencyRef.current = null;
       setComposeOpen(false);
       setComposeTo(""); setComposeCc(""); setComposeBcc(""); setComposeSubject(""); setComposeBody("");
       await loadMessages(true);
