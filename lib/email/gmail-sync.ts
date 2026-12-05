@@ -45,7 +45,8 @@ export async function syncGmailAccount(admin: AdminClient, userId: string, accou
     const googleError = failure?.error;
     const reason = googleError?.errors?.[0]?.reason ?? googleError?.status ?? "";
     const detail = typeof googleError?.message === "string"
-      ? googleError.message.replace(/[\\r\\n\\t]+/g, " ").slice(0, 220)
+      ? googleError.message.replace(/[\\r\
+\\t]+/g, " ").slice(0, 220)
       : "Google did not provide an error description.";
     if (listResponse.status === 401) {
       throw new Error("Gmail authorization expired. Reconnect your Google account, then try syncing again.");
@@ -65,7 +66,10 @@ export async function syncGmailAccount(admin: AdminClient, userId: string, accou
         headers: { authorization: `Bearer ${accessToken}` },
         cache: "no-store",
       });
-      if (!response.ok) {\n        if (response.status === 401) throw new Error("Gmail authorization expired during message sync. Reconnect your Google account.");\n        throw new Error(`Gmail message fetch failed (HTTP ${response.status}) for a message in this sync batch.`);\n      }
+      if (!response.ok) {
+        if (response.status === 401) throw new Error("Gmail authorization expired during message sync. Reconnect your Google account.");
+        throw new Error(`Gmail message fetch failed (HTTP ${response.status}) for a message in this sync batch.`);
+      }
       const message = await response.json() as GmailMessage;
       const labels = message.labelIds ?? [];
       return {
@@ -94,9 +98,10 @@ export async function syncGmailAccount(admin: AdminClient, userId: string, accou
   }
 
   const syncedAt = new Date().toISOString();
-  await admin.from("email_accounts").update({ last_synced_at: syncedAt, connection_status: "connected" })
+  const { error: accountUpdateError } = await admin.from("email_accounts").update({ last_synced_at: syncedAt, connection_status: "connected" })
     .eq("id", accountId).eq("user_id", userId);
-  await admin.from("email_sync_state").upsert({
+  if (accountUpdateError) throw new Error("Messages synced, but the account sync timestamp could not be saved.");
+  const { error: syncStateError } = await admin.from("email_sync_state").upsert({
     account_id: accountId,
     user_id: userId,
     sync_cursor: list.nextPageToken ?? null,
@@ -105,6 +110,7 @@ export async function syncGmailAccount(admin: AdminClient, userId: string, accou
     last_success_at: syncedAt,
     last_error_code: null,
   }, { onConflict: "account_id" });
+  if (syncStateError) throw new Error("Messages synced, but the sync status could not be saved.");
 
   return { account: account.email_address, synced: normalized.length, syncedAt };
 }
