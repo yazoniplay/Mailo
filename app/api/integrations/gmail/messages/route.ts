@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const GMAIL_MODIFY_SCOPE = "https://www.googleapis.com/auth/gmail.modify";
+const GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send";
 
 export async function GET() {
   const supabase = await createClient();
@@ -32,7 +33,7 @@ export async function GET() {
     accountId: account.id,
     account: account.email_address,
     connectionStatus: account.connection_status,
-    canWrite: account.granted_scopes.includes(GMAIL_MODIFY_SCOPE),
+    canWrite: account.granted_scopes.includes(GMAIL_MODIFY_SCOPE) && account.granted_scopes.includes(GMAIL_SEND_SCOPE),
     aiProcessingEnabled: Boolean(preferences?.ai_processing_enabled),
     lastSyncedAt: account.last_synced_at,
     messages: messages ?? [],
